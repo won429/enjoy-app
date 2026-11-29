@@ -4734,6 +4734,34 @@
         @media (prefers-reduced-motion: reduce) {
             .wallet-notice-scrim, .wallet-notice-sheet { animation: none !important; }
         }
+        /* 사이트를 열 때 뜨는 공지 — 지갑 공지와 같은 바텀시트에 여러 장을 넘겨 본다. */
+        .launch-notice-top { position: relative; width: 100%; height: 1.5rem; display: flex; justify-content: center; }
+        .launch-notice-count { position: absolute; right: 0; top: 0.5rem; padding: 0.1875rem 0.5625rem; border-radius: 0.625rem; background: rgba(255,255,255,.08); color: #9EA4AE; font-size: 0.75rem; font-weight: 700; }
+        .launch-notice-pages { display: grid; width: 100%; margin-top: 0.75rem; touch-action: pan-y; }
+        .launch-notice-page { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; opacity: 0; visibility: hidden; transform: translateX(1.5rem); transition: opacity .25s ease, transform .3s cubic-bezier(.16,1,.3,1), visibility 0s linear .3s; }
+        .launch-notice-page.is-before { transform: translateX(-1.5rem); }
+        .launch-notice-page[hidden] { display: none; }
+        .launch-notice-page.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity .25s ease, transform .3s cubic-bezier(.16,1,.3,1), visibility 0s; }
+        .launch-notice-page .wallet-notice-emoji { margin-top: 0; }
+        .launch-notice-badge { margin-top: 1.25rem; padding: 0.25rem 0.625rem; border-radius: 0.75rem; background: rgba(229,9,20,.16); color: #FF4D58; font-size: 0.75rem; font-weight: 700; }
+        .launch-notice-badge + .wallet-notice-title { margin-top: 0.625rem; }
+        .launch-notice-body-next { margin-top: 0.75rem; }
+        .launch-notice-dots { display: flex; gap: 0.375rem; margin-top: 1.5rem; }
+        .launch-notice-dot { width: 0.375rem; height: 0.375rem; border-radius: 0.1875rem; background: rgba(255,255,255,.25); transition: width .25s ease, background-color .25s ease; }
+        .launch-notice-dot.is-active { width: 1.125rem; background: #FFFFFF; }
+        .launch-notice-sheet .wallet-notice-button { margin-top: 1.25rem; }
+        .launch-notice-link { width: 100%; height: 2.75rem; margin-top: 0.375rem; border: 0; background: transparent; color: #9EA4AE; font-size: 0.9375rem; font-weight: 500; }
+        .launch-notice-link[hidden] { display: block; visibility: hidden; }
+        .launch-notice-link:active { opacity: .6; }
+        @media (prefers-color-scheme: light) {
+            .launch-notice-count { background: rgba(25,31,40,.06); color: #6B7684; }
+            .launch-notice-dot { background: rgba(25,31,40,.18); }
+            .launch-notice-dot.is-active { background: #191F28; }
+            .launch-notice-link { color: #6B7684; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .launch-notice-page { transition: none !important; }
+        }
         #enjoy-dialog { z-index: 400; background: rgba(0,0,0,0.68); -webkit-backdrop-filter: blur(0.625rem); backdrop-filter: blur(0.625rem); }
         #enjoy-dialog .ed-card { width: min(100%, 22.5rem); border: 0.0625rem solid rgba(255,255,255,0.10); border-radius: 1.625rem; padding: 1.5rem;
             background: #1c1c1e; box-shadow: 0 1.5rem 4.375rem rgba(0,0,0,0.55); text-align: center;
@@ -9557,6 +9585,180 @@
             el.addEventListener('click', function () { window.haptic && window.haptic(); close(); });
         });
         document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !notice.hidden) close(); });
+    })();
+    </script>
+
+    <!-- 사이트를 열 때 뜨는 공지 (여러 장) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="ln-mega-body" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop stop-color="#FF8A4C"/><stop offset="1" stop-color="#F0442E"/></linearGradient>
+            <linearGradient id="ln-mega-mouth" x1="10" y1="40" x2="40" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#E9EEF5"/><stop offset="1" stop-color="#B7C2D0"/></linearGradient>
+            <linearGradient id="ln-mega-handle" x1="30" y1="60" x2="44" y2="86" gradientUnits="userSpaceOnUse"><stop stop-color="#5D6B7E"/><stop offset="1" stop-color="#3A4555"/></linearGradient>
+            <linearGradient id="ln-clap-body" x1="14" y1="36" x2="82" y2="86" gradientUnits="userSpaceOnUse"><stop stop-color="#4A5568"/><stop offset="1" stop-color="#1F2633"/></linearGradient>
+            <linearGradient id="ln-clap-top" x1="14" y1="14" x2="82" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#5B6577"/><stop offset="1" stop-color="#2C3442"/></linearGradient>
+            <linearGradient id="ln-clap-play" x1="36" y1="48" x2="62" y2="76" gradientUnits="userSpaceOnUse"><stop stop-color="#FF6B6B"/><stop offset="1" stop-color="#E5484D"/></linearGradient>
+            <linearGradient id="ln-shield" x1="20" y1="10" x2="78" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#5AA2FF"/><stop offset="1" stop-color="#1B64DA"/></linearGradient>
+            <linearGradient id="ln-lock" x1="34" y1="40" x2="62" y2="72" gradientUnits="userSpaceOnUse"><stop stop-color="#FFD66B"/><stop offset="1" stop-color="#F5A623"/></linearGradient>
+        </defs>
+    </svg>
+    <div id="launch-notice" class="wallet-notice" hidden aria-hidden="true">
+        <div class="wallet-notice-scrim" data-launch-close></div>
+        <div class="wallet-notice-sheet launch-notice-sheet" role="dialog" aria-modal="true" aria-label="공지">
+            <div class="launch-notice-top">
+                <span class="wallet-notice-handle" aria-hidden="true"></span>
+                <span class="launch-notice-count" data-launch-count>1 / 3</span>
+            </div>
+            <div class="launch-notice-pages" data-launch-pages>
+                <section class="launch-notice-page" data-launch-page="dues">
+                    <svg class="wallet-notice-emoji" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+                        <path d="M33 62l6 20a5 5 0 0 0 6.2 3.4l2.4-.7a5 5 0 0 0 3.4-6.2L45.6 62H33z" fill="url(#ln-mega-handle)"/>
+                        <path d="M14 41a8 8 0 0 1 8-8h14v30H22a8 8 0 0 1-8-8V41z" fill="url(#ln-mega-mouth)"/>
+                        <path d="M36 33l34-17a4 4 0 0 1 5.8 3.6v58.8A4 4 0 0 1 70 82L36 63V33z" fill="url(#ln-mega-body)"/>
+                        <path d="M76 19.6v58.8a4 4 0 0 1-1.2 2.9V16.7c.75.73 1.2 1.75 1.2 2.9z" fill="#C7311F"/>
+                        <ellipse cx="80" cy="48" rx="6" ry="13" fill="#FFB27D"/>
+                        <path d="M40 36l26-13" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M86 30l6-5M88 48h7M86 66l6 5" stroke="#FFC24D" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                    <h2 class="wallet-notice-title">11월 29일부터<br>모임비 납부를 잠시 멈춰요</h2>
+                    <p class="wallet-notice-body">자세한 내용은 단톡을 확인해주세요.<br>단톡에 내용이 없다면 편하게 물어봐주세요.</p>
+                </section>
+                <section class="launch-notice-page" data-launch-page="vlog" data-members-only>
+                    <svg class="wallet-notice-emoji" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+                        <rect x="12" y="36" width="72" height="50" rx="8" fill="url(#ln-clap-body)"/>
+                        <path d="M14 30.5l66-16.2a4 4 0 0 1 4.8 2.9l2 8.2L18.8 42 14 30.5z" fill="url(#ln-clap-top)"/>
+                        <path d="M27 27.3l9 11.7M45 22.9l9 11.7M63 18.5l9 11.7" stroke="#F5F7FA" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M12 44h72" stroke="#F5F7FA" stroke-opacity=".9" stroke-width="5"/>
+                        <path d="M42 53.5v20a2 2 0 0 0 3 1.7l16.5-10a2 2 0 0 0 0-3.4L45 51.8a2 2 0 0 0-3 1.7z" fill="url(#ln-clap-play)"/>
+                    </svg>
+                    <span class="launch-notice-badge">새 회차</span>
+                    <h2 class="wallet-notice-title">환승여행 IN 충남 청양<br>새 회차가 공개됐어요</h2>
+                    <p class="wallet-notice-body">티저2 - 미리보기를<br>지금 브이로그에서 만나보세요.</p>
+                </section>
+                <section class="launch-notice-page" data-launch-page="security">
+                    <svg class="wallet-notice-emoji" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+                        <path d="M48 8l32 12v24c0 20-13.4 35.6-32 44-18.6-8.4-32-24-32-44V20L48 8z" fill="url(#ln-shield)"/>
+                        <path d="M48 8l32 12v24c0 20-13.4 35.6-32 44V8z" fill="#FFFFFF" fill-opacity=".08"/>
+                        <path d="M40 46v-5a8 8 0 0 1 16 0v5" stroke="#E8F1FF" stroke-width="5" stroke-linecap="round"/>
+                        <rect x="33" y="45" width="30" height="24" rx="5" fill="url(#ln-lock)"/>
+                        <circle cx="48" cy="55" r="3.5" fill="#8A5A00"/>
+                        <path d="M48 58v5" stroke="#8A5A00" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M30 22l18-6.5" stroke="#FFFFFF" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                    <h2 class="wallet-notice-title">11월 말~12월 중순,<br>일부 알림이 잠시 쉬어요</h2>
+                    <p class="wallet-notice-body">개인정보 보호와 서버 보안을 강화하는<br>작업을 진행해요.</p>
+                    <p class="wallet-notice-body launch-notice-body-next">작업 기간에는 기본 알림을 제외한<br>모임비 납부 알림, 실시간 알림 등<br>알림 서비스가 일시적으로 제공되지 않아요.</p>
+                </section>
+            </div>
+            <div class="launch-notice-dots" data-launch-dots aria-hidden="true"></div>
+            <button type="button" class="wallet-notice-button" data-launch-next>다음</button>
+            <button type="button" class="launch-notice-link" data-launch-link hidden></button>
+        </div>
+    </div>
+    <script>
+    (function () {
+        const notice = document.getElementById('launch-notice');
+        if (!notice) return;
+        const count = notice.querySelector('[data-launch-count]');
+        const dotsWrap = notice.querySelector('[data-launch-dots]');
+        const next = notice.querySelector('[data-launch-next]');
+        const link = notice.querySelector('[data-launch-link]');
+        const area = notice.querySelector('[data-launch-pages]');
+        let pages = [], index = 0, shown = false, previousFocus = null;
+        // 각 장의 아래 보조 버튼: 2장(브이로그)은 바로 보러가기, 마지막 장은 모두 닫기.
+        function render() {
+            pages.forEach(function (page, i) {
+                page.classList.toggle('is-active', i === index);
+                page.classList.toggle('is-before', i < index);
+                page.setAttribute('aria-hidden', i === index ? 'false' : 'true');
+            });
+            const last = index === pages.length - 1;
+            count.textContent = (index + 1) + ' / ' + pages.length;
+            count.hidden = pages.length < 2;
+            dotsWrap.innerHTML = pages.length < 2 ? '' : pages.map(function (_, i) { return '<span class="launch-notice-dot' + (i === index ? ' is-active' : '') + '"></span>'; }).join('');
+            next.textContent = last ? '확인' : '다음';
+            const kind = pages[index].dataset.launchPage;
+            if (kind === 'vlog') { link.hidden = false; link.textContent = '지금 보러가기'; link.dataset.action = 'vlog'; }
+            else if (last) { link.hidden = false; link.textContent = '모두 닫기'; link.dataset.action = 'close'; }
+            else { link.hidden = true; link.textContent = ''; link.dataset.action = ''; }
+        }
+        function close() {
+            if (notice.hidden || notice.classList.contains('is-closing')) return;
+            notice.classList.add('is-closing');
+            window.setTimeout(function () {
+                notice.hidden = true;
+                notice.classList.remove('is-closing');
+                notice.setAttribute('aria-hidden', 'true');
+                if (previousFocus && previousFocus.focus) previousFocus.focus();
+                previousFocus = null;
+            }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+        }
+        function go(step) {
+            const target = Math.max(0, Math.min(pages.length - 1, index + step));
+            if (target === index) return;
+            index = target;
+            render();
+        }
+        window.showLaunchNotice = function () {
+            // 드롭 사용법 같은 다른 안내창이 떠 있으면 닫힌 뒤에 띄운다.
+            if (document.querySelector('dialog[open]')) { window.setTimeout(window.showLaunchNotice, 600); return; }
+            // 브이로그 장은 브이로그를 볼 수 있는 정식 멤버에게만 보여준다.
+            const member = !!(window.enjoyCanSeeVlog && window.enjoyCanSeeVlog());
+            pages = Array.from(notice.querySelectorAll('[data-launch-page]')).filter(function (page) {
+                const allowed = member || !page.hasAttribute('data-members-only');
+                page.hidden = !allowed;
+                return allowed;
+            });
+            if (!pages.length) return;
+            index = 0;
+            render();
+            previousFocus = document.activeElement;
+            notice.hidden = false;
+            notice.setAttribute('aria-hidden', 'false');
+            window.requestAnimationFrame(function () { next.focus(); });
+        };
+        next.addEventListener('click', function () {
+            window.haptic && window.haptic();
+            if (index === pages.length - 1) close(); else go(1);
+        });
+        link.addEventListener('click', function () {
+            window.haptic && window.haptic();
+            const action = link.dataset.action;
+            close();
+            if (action === 'vlog') {
+                if (window.activeTabIndex !== 2 && window.goHome) window.goHome();
+                if (window.switchHomeTab) window.switchHomeTab('vlog');
+                if (window.openVlogProgram) window.openVlogProgram('transfer');
+            }
+        });
+        notice.querySelector('[data-launch-close]').addEventListener('click', close);
+        document.addEventListener('keydown', function (event) {
+            if (notice.hidden) return;
+            if (event.key === 'Escape') close();
+            else if (event.key === 'ArrowRight') go(1);
+            else if (event.key === 'ArrowLeft') go(-1);
+        });
+        // 좌우로 밀어서 넘기기
+        let startX = null, startY = 0;
+        area.addEventListener('pointerdown', function (event) { startX = event.clientX; startY = event.clientY; });
+        area.addEventListener('pointerup', function (event) {
+            if (startX === null) return;
+            const dx = event.clientX - startX, dy = event.clientY - startY;
+            startX = null;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+        });
+        area.addEventListener('pointercancel', function () { startX = null; });
+        // 사이트를 열고 첫 화면 로딩이 끝나면 한 번 띄운다.
+        function watch() {
+            const loading = window.enjoyAppLoading;
+            if (!loading || !loading.subscribe) { window.setTimeout(function () { if (!shown) { shown = true; window.showLaunchNotice(); } }, 1200); return; }
+            const stop = loading.subscribe(function (state) {
+                if (shown || !state.completed) return;
+                shown = true;
+                window.setTimeout(window.showLaunchNotice, 350);
+                if (stop) window.setTimeout(stop, 0);
+            });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
     })();
     </script>
 
