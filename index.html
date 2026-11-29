@@ -4703,6 +4703,37 @@
             font-weight: 750;
             text-align: center;
         }
+        /* 지갑 진입 공지 — 토스식 바텀시트. 뒤 지갑 화면은 블러 처리된다. */
+        .wallet-notice { position: fixed; inset: 0; z-index: 450; display: flex; align-items: flex-end; justify-content: center; }
+        .wallet-notice[hidden] { display: none; }
+        .wallet-notice-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(1.5rem); backdrop-filter: blur(1.5rem); animation: walletNoticeFade .25s ease both; }
+        .wallet-notice-sheet {
+            position: relative; width: min(100%, 30rem); padding: 0.75rem 1.5rem calc(2.125rem + env(safe-area-inset-bottom));
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            border-radius: 1.75rem 1.75rem 0 0; background: #202027;
+            animation: walletNoticeUp .38s cubic-bezier(.16,1,.3,1) both;
+        }
+        .wallet-notice-handle { width: 2.25rem; height: 0.25rem; border-radius: 0.125rem; background: #3A3A42; }
+        .wallet-notice-emoji { width: 5.5rem; height: 5.5rem; margin-top: 1.75rem; }
+        .wallet-notice-title { margin-top: 1.25rem; color: #FFFFFF; font-size: 1.375rem; font-weight: 700; line-height: 1.4; letter-spacing: -.02em; word-break: keep-all; }
+        .wallet-notice-body { margin-top: 0.625rem; color: #9EA4AE; font-size: 0.9375rem; line-height: 1.55; word-break: keep-all; }
+        .wallet-notice-button { width: 100%; height: 3.5rem; margin-top: 1.75rem; border: 0; border-radius: 1rem; background: #3182F6; color: #FFFFFF; font-size: 1.0625rem; font-weight: 700; transition: transform .15s ease, opacity .15s ease; }
+        .wallet-notice-button:active { transform: scale(.97); opacity: .9; }
+        .wallet-notice.is-closing .wallet-notice-scrim { animation: walletNoticeFade .2s ease reverse both; }
+        .wallet-notice.is-closing .wallet-notice-sheet { animation: walletNoticeDown .22s ease both; }
+        @keyframes walletNoticeFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes walletNoticeUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes walletNoticeDown { from { transform: translateY(0); } to { transform: translateY(100%); } }
+        @media (prefers-color-scheme: light) {
+            .wallet-notice-scrim { background: rgba(0,0,0,.35); }
+            .wallet-notice-sheet { background: #FFFFFF; }
+            .wallet-notice-handle { background: #D1D6DB; }
+            .wallet-notice-title { color: #191F28; }
+            .wallet-notice-body { color: #6B7684; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .wallet-notice-scrim, .wallet-notice-sheet { animation: none !important; }
+        }
         #enjoy-dialog { z-index: 400; background: rgba(0,0,0,0.68); -webkit-backdrop-filter: blur(0.625rem); backdrop-filter: blur(0.625rem); }
         #enjoy-dialog .ed-card { width: min(100%, 22.5rem); border: 0.0625rem solid rgba(255,255,255,0.10); border-radius: 1.625rem; padding: 1.5rem;
             background: #1c1c1e; box-shadow: 0 1.5rem 4.375rem rgba(0,0,0,0.55); text-align: center;
@@ -9469,6 +9500,65 @@
             <i class="fa-solid fa-arrow-left text-base text-gray-300 group-hover:text-white"></i>
         </button>
     </nav>
+
+    <!-- 지갑 진입 공지: 지갑에 들어올 때마다 뜨는 바텀시트 -->
+    <div id="wallet-notice" class="wallet-notice" hidden aria-hidden="true">
+        <div class="wallet-notice-scrim" data-wallet-notice-close></div>
+        <div class="wallet-notice-sheet" role="dialog" aria-modal="true" aria-labelledby="wallet-notice-title" aria-describedby="wallet-notice-body">
+            <span class="wallet-notice-handle" aria-hidden="true"></span>
+            <svg class="wallet-notice-emoji" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="wn-body" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop stop-color="#FF8A4C"/><stop offset="1" stop-color="#F0442E"/></linearGradient>
+                    <linearGradient id="wn-mouth" x1="10" y1="40" x2="40" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#E9EEF5"/><stop offset="1" stop-color="#B7C2D0"/></linearGradient>
+                    <linearGradient id="wn-handle" x1="30" y1="60" x2="44" y2="86" gradientUnits="userSpaceOnUse"><stop stop-color="#5D6B7E"/><stop offset="1" stop-color="#3A4555"/></linearGradient>
+                </defs>
+                <path d="M33 62l6 20a5 5 0 0 0 6.2 3.4l2.4-.7a5 5 0 0 0 3.4-6.2L45.6 62H33z" fill="url(#wn-handle)"/>
+                <path d="M14 41a8 8 0 0 1 8-8h14v30H22a8 8 0 0 1-8-8V41z" fill="url(#wn-mouth)"/>
+                <path d="M36 33l34-17a4 4 0 0 1 5.8 3.6v58.8A4 4 0 0 1 70 82L36 63V33z" fill="url(#wn-body)"/>
+                <path d="M76 19.6v58.8a4 4 0 0 1-1.2 2.9V16.7c.75.73 1.2 1.75 1.2 2.9z" fill="#C7311F"/>
+                <ellipse cx="80" cy="48" rx="6" ry="13" fill="#FFB27D"/>
+                <path d="M40 36l26-13" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
+                <path d="M86 30l6-5M88 48h7M86 66l6 5" stroke="#FFC24D" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <h2 id="wallet-notice-title" class="wallet-notice-title">11월 29일부터<br>모임비 납부를 잠시 멈춰요</h2>
+            <p id="wallet-notice-body" class="wallet-notice-body">자세한 내용은 단톡을 확인해주세요.<br>단톡에 내용이 없다면 편하게 물어봐주세요.</p>
+            <button type="button" class="wallet-notice-button" data-wallet-notice-close>확인</button>
+        </div>
+    </div>
+    <script>
+    (function () {
+        const notice = document.getElementById('wallet-notice');
+        if (!notice) return;
+        let previousFocus = null, closeTimer = null;
+        function close() {
+            if (notice.hidden || notice.classList.contains('is-closing')) return;
+            notice.classList.add('is-closing');
+            const finish = function () {
+                notice.hidden = true;
+                notice.classList.remove('is-closing');
+                notice.setAttribute('aria-hidden', 'true');
+                if (previousFocus && previousFocus.focus) previousFocus.focus();
+                previousFocus = null;
+            };
+            closeTimer = window.setTimeout(finish, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+        }
+        // 지갑에 들어올 때마다 호출된다.
+        window.showWalletNotice = function () {
+            if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
+            notice.classList.remove('is-closing');
+            if (!notice.hidden) return;
+            previousFocus = document.activeElement;
+            notice.hidden = false;
+            notice.setAttribute('aria-hidden', 'false');
+            const button = notice.querySelector('.wallet-notice-button');
+            window.requestAnimationFrame(function () { if (button) button.focus(); });
+        };
+        notice.querySelectorAll('[data-wallet-notice-close]').forEach(function (el) {
+            el.addEventListener('click', function () { window.haptic && window.haptic(); close(); });
+        });
+        document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !notice.hidden) close(); });
+    })();
+    </script>
 
     <!-- 지갑 화면 전용 하단 메뉴 -->
     <nav id="wallet-subnav" inert aria-hidden="true" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-auto select-none pointer-events-none">
@@ -18367,6 +18457,7 @@
                     meet.classList.remove('hidden');
                     meet.classList.add('flex');
                     window.switchWalletSub(window._walletSub || 'wallet');
+                    if (window.showWalletNotice) window.showWalletNotice();
                     if (window.enjoyScheduleAd) window.enjoyScheduleAd('meeting-ad', 'DAN-Jvtr8N7gGvSbJ9V1');
                 }
 
