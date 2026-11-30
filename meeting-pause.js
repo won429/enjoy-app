@@ -71,7 +71,9 @@
         return `${label(period.start)}부터 ${label(period.end)}까지`;
     }
 
-    const api = { set, reset, periodAt, isPaused, isFirstMonth, describe, noticeWhen };
+    const defaults = () => DEFAULT.map(item => ({ ...item }));
+
+    const api = { parse, defaults, nextKey, set, reset, periodAt, isPaused, isFirstMonth, describe, noticeWhen };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.EnjoyDuesPause = api;
 })(typeof window === 'object' ? window : null);
