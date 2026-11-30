@@ -4703,6 +4703,22 @@
             font-weight: 750;
             text-align: center;
         }
+        /* 모임비 전체 일시중단 안내 (모임통장·납부 내역) */
+        .dues-pause-card { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; padding: 0.875rem 1rem; border-radius: 1.25rem; background: #1C1C1E; }
+        .dues-pause-icon { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(255,159,10,.16); color: #FF9F0A; font-size: 0.875rem; }
+        .dues-pause-copy { display: flex; flex-direction: column; min-width: 0; gap: 0.125rem; word-break: keep-all; }
+        .dues-pause-copy strong { color: #FFFFFF; font-size: 0.9375rem; font-weight: 700; }
+        .dues-pause-range { color: #FF9F0A; font-size: 0.8125rem; font-weight: 700; }
+        .dues-pause-resume { color: #8B95A1; font-size: 0.75rem; }
+        .dues-pause-text { color: #FF9F0A; }
+        .dues-pause-badge { background: rgba(255,159,10,.14); }
+        @media (prefers-color-scheme: light) {
+            .dues-pause-card { background: #FFFFFF; }
+            .dues-pause-copy strong { color: #191F28; }
+            .dues-pause-range, .dues-pause-text { color: #B45309; }
+            .dues-pause-icon { color: #B45309; }
+            .dues-pause-resume { color: #6B7684; }
+        }
         /* 지갑 진입 공지 — 토스식 바텀시트. 뒤 지갑 화면은 블러 처리된다. */
         .wallet-notice { position: fixed; inset: 0; z-index: 450; display: flex; align-items: flex-end; justify-content: center; }
         .wallet-notice[hidden] { display: none; }
@@ -7821,6 +7837,45 @@
         </div>
     </div>
     <script src="meeting-records.js?v=20261030-year1"></script>
+    <script src="meeting-pause.js?v=20261201-1"></script>
+    <script>
+    (function () {
+        // 관리자페이지의 일시중단 설정을 받기 전에는 팝업을 잠시 기다린다. 연결이 늦으면 기본 설정으로 띄운다.
+        const WAIT_MS = 2500;
+        let loading = false, waiting = [];
+        function settle() {
+            loading = false;
+            const callbacks = waiting;
+            waiting = [];
+            callbacks.forEach(function (callback) { callback(); });
+        }
+        window.duesPauseLoading = function (value) { if (value) loading = true; else settle(); };
+        window.whenDuesPauseReady = function (callback) {
+            if (!loading) { callback(); return; }
+            let done = false;
+            const once = function () { if (!done) { done = true; callback(); } };
+            waiting.push(once);
+            window.setTimeout(once, WAIT_MS);
+        };
+        // 팝업 문구의 기간을 바꾸고, 이번 달이 일시중단 기간인지 알려준다.
+        window.updateDuesPauseNotice = function () {
+            const now = new Date();
+            const period = window.EnjoyDuesPause && window.EnjoyDuesPause.periodAt(now.getFullYear(), now.getMonth() + 1);
+            if (!period) return false;
+            document.querySelectorAll('[data-dues-pause-when]').forEach(function (element) {
+                element.textContent = window.EnjoyDuesPause.noticeWhen(period, now);
+            });
+            return true;
+        };
+        // 설정이 바뀌면 관련 화면을 다시 그린다.
+        window.refreshDuesPause = function () {
+            try { if (window.renderDues) window.renderDues(window.currentDuesMonth, window.currentDuesYear); } catch (e) { console.warn('납부 내역 갱신 실패:', e); }
+            try { if (window.renderMeetingBenefits) window.renderMeetingBenefits(); } catch (e) { console.warn('부과금 내역 갱신 실패:', e); }
+            try { if (window.renderCalendar) window.renderCalendar(window.viewYear, window.viewMonth); } catch (e) { console.warn('달력 갱신 실패:', e); }
+            try { if (window.renderEnjoyToday) window.renderEnjoyToday(); } catch (e) { console.warn('홈 안내 갱신 실패:', e); }
+        };
+    })();
+    </script>
     <script src="app-loading.js?v=20261124-no-points1"></script>
     <script src="home-loading.js?v=20261124-no-points1"></script>
 
@@ -9340,6 +9395,8 @@
                     <h3 id="total-balance" class="text-[36px] font-bold text-white tracking-tight leading-none">448,999<span class="text-[22px] font-bold text-white ml-1">원</span></h3>
                 </div>
 
+                <div id="dues-pause-wallet" aria-live="polite"></div>
+
                 <section id="meeting-my-benefits" class="meeting-my-benefits" aria-label="내 부과금·유예 및 면제권" aria-live="polite"></section>
                 <section id="meeting-my-discounts" class="meeting-my-benefits" aria-label="내 보유 할인권 내역" aria-live="polite"></section>
 
@@ -9382,6 +9439,7 @@
                     <span id="dues-month-title" class="text-[15px] font-bold text-white min-w-[92px] text-center tabular-nums">2026년 1월</span>
                     <button onclick="window.haptic(); window.changeDuesMonth(1)" class="text-gray-500 hover:text-white active:scale-90 transition-all px-1"><i class="fa-solid fa-chevron-right text-[14px]"></i></button>
                 </div>
+                <div id="dues-pause-history" aria-live="polite"></div>
                 <div id="dues-list" class="flex flex-col px-1"></div>
             </div>
 
@@ -9548,7 +9606,7 @@
                 <path d="M40 36l26-13" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
                 <path d="M86 30l6-5M88 48h7M86 66l6 5" stroke="#FFC24D" stroke-width="4" stroke-linecap="round"/>
             </svg>
-            <h2 id="wallet-notice-title" class="wallet-notice-title">11월 29일부터<br>모임비 납부를 잠시 멈춰요</h2>
+            <h2 id="wallet-notice-title" class="wallet-notice-title"><span data-dues-pause-when>11월부터</span><br>모임비 납부를 잠시 멈춰요</h2>
             <p id="wallet-notice-body" class="wallet-notice-body">자세한 내용은 단톡을 확인해주세요.<br>단톡에 내용이 없다면 편하게 물어봐주세요.</p>
             <button type="button" class="wallet-notice-button" data-wallet-notice-close>확인</button>
         </div>
@@ -9570,8 +9628,13 @@
             };
             closeTimer = window.setTimeout(finish, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
         }
-        // 지갑에 들어올 때마다 호출된다.
+        // 지갑에 들어올 때마다 호출된다. 모임비 일시중단 기간에만 띄운다.
         window.showWalletNotice = function () {
+            window.whenDuesPauseReady(function () {
+                if (window.activeTabIndex === 4 && window.updateDuesPauseNotice()) open();
+            });
+        };
+        function open() {
             if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
             notice.classList.remove('is-closing');
             if (!notice.hidden) return;
@@ -9580,7 +9643,7 @@
             notice.setAttribute('aria-hidden', 'false');
             const button = notice.querySelector('.wallet-notice-button');
             window.requestAnimationFrame(function () { if (button) button.focus(); });
-        };
+        }
         notice.querySelectorAll('[data-wallet-notice-close]').forEach(function (el) {
             el.addEventListener('click', function () { window.haptic && window.haptic(); close(); });
         });
@@ -9609,7 +9672,7 @@
                 <span class="launch-notice-count" data-launch-count>1 / 3</span>
             </div>
             <div class="launch-notice-pages" data-launch-pages>
-                <section class="launch-notice-page" data-launch-page="dues">
+                <section class="launch-notice-page" data-launch-page="dues" data-dues-pause-only>
                     <svg class="wallet-notice-emoji" viewBox="0 0 96 96" fill="none" aria-hidden="true">
                         <path d="M33 62l6 20a5 5 0 0 0 6.2 3.4l2.4-.7a5 5 0 0 0 3.4-6.2L45.6 62H33z" fill="url(#ln-mega-handle)"/>
                         <path d="M14 41a8 8 0 0 1 8-8h14v30H22a8 8 0 0 1-8-8V41z" fill="url(#ln-mega-mouth)"/>
@@ -9619,7 +9682,7 @@
                         <path d="M40 36l26-13" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
                         <path d="M86 30l6-5M88 48h7M86 66l6 5" stroke="#FFC24D" stroke-width="4" stroke-linecap="round"/>
                     </svg>
-                    <h2 class="wallet-notice-title">11월 29일부터<br>모임비 납부를 잠시 멈춰요</h2>
+                    <h2 class="wallet-notice-title"><span data-dues-pause-when>11월부터</span><br>모임비 납부를 잠시 멈춰요</h2>
                     <p class="wallet-notice-body">자세한 내용은 단톡을 확인해주세요.<br>단톡에 내용이 없다면 편하게 물어봐주세요.</p>
                 </section>
                 <section class="launch-notice-page" data-launch-page="vlog" data-members-only>
@@ -9703,8 +9766,10 @@
             if (document.querySelector('dialog[open]')) { window.setTimeout(window.showLaunchNotice, 600); return; }
             // 브이로그 장은 브이로그를 볼 수 있는 정식 멤버에게만 보여준다.
             const member = !!(window.enjoyCanSeeVlog && window.enjoyCanSeeVlog());
+            // 모임비 장은 일시중단 기간에만 보여준다.
+            const paused = window.updateDuesPauseNotice();
             pages = Array.from(notice.querySelectorAll('[data-launch-page]')).filter(function (page) {
-                const allowed = member || !page.hasAttribute('data-members-only');
+                const allowed = (member || !page.hasAttribute('data-members-only')) && (paused || !page.hasAttribute('data-dues-pause-only'));
                 page.hidden = !allowed;
                 return allowed;
             });
@@ -9754,7 +9819,7 @@
             const stop = loading.subscribe(function (state) {
                 if (shown || !state.completed) return;
                 shown = true;
-                window.setTimeout(window.showLaunchNotice, 350);
+                window.whenDuesPauseReady(function () { window.setTimeout(window.showLaunchNotice, 350); });
                 if (stop) window.setTimeout(stop, 0);
             });
         }
@@ -14378,11 +14443,15 @@
                 });
                 if (profileName && members.includes(profileName)) {
                     const mine = hist[profileName] && hist[profileName][monthKey];
-                    if (mine && mine.isPaymentStopped) topBriefParts.push('이번 달 모임비는 납부하지 않아도 돼요.');
+                    if (mine && mine.showDuesPause) topBriefParts.push(mine.balanceAfter < 0
+                        ? '지금은 모임비 납부를 쉬고 있어요. 중단 전 미납액은 남아 있어요.'
+                        : '지금은 모임비 납부를 쉬고 있어요.');
+                    else if (mine && mine.isPaymentStopped) topBriefParts.push('이번 달 모임비는 납부하지 않아도 돼요.');
                     else if (mine && mine.currentDuesPaid) topBriefParts.push('이번 달 모임비 내셨네요.');
                     else topBriefParts.push('이번 달 모임비가 아직이에요. 잊지 말고 내주세요.');
                 }
-                if (unpaid.length === 0) setMsg(2, { icon: 'fa-circle-check', color: 'text-emerald-400', text: '이번 달 모임비\n모두 납부 완료' });
+                if (window.EnjoyDuesPause && window.EnjoyDuesPause.isPaused(y, m)) setMsg(2, { icon: 'fa-circle-pause', color: 'text-amber-400', text: '모임비 납부\n일시중단 중' });
+                else if (unpaid.length === 0) setMsg(2, { icon: 'fa-circle-check', color: 'text-emerald-400', text: '이번 달 모임비\n모두 납부 완료' });
                 else {
                     const who = unpaid.join(', ');
                     setMsg(2, { icon: 'fa-piggy-bank', color: 'text-[#F04452]', text: `이번 달 모임비 미납\n${who}` });
@@ -17555,10 +17624,24 @@
                         let isLeader = mem ? mem.isLeader : (name === '전시기');
                         let rawPenaltyText = mem ? (mem.penalty || '') : '';
                         let isPaymentStopped = status === 'stopped';
+                        // 전체 일시중단은 멤버별 '납부중단'과 다르다. 이번 달 회비만 없애고,
+                        // 중단 전 미납액과 그로 인한 부과금은 그대로 남긴다.
+                        const duesPause = window.EnjoyDuesPause;
+                        let isDuesPaused = !isPaymentStopped && !!duesPause && duesPause.isPaused(y, m);
+                        let duesCollected = false;
 
                         let regularDues = y >= 2026 ? 20000 : 15000;
                         let duesDiscountAmount = isPaymentStopped ? 0 : Math.min(regularDues, Math.max(0, Math.floor(Number(mem && mem.duesDiscountAmount) || 0)));
                         let baseDues = isPaymentStopped ? 0 : regularDues - duesDiscountAmount;
+                        if (isDuesPaused) {
+                            // 중단이 시작된 달에 받은 돈은 그달 회비로 먼저 계산해야 이전 미납액이
+                            // 바뀌지 않는다. 그다음 달부터 받은 돈은 모두 이전 미납액을 갚는다.
+                            const collectedDues = duesPause.isFirstMonth(y, m) ? Math.min(Math.max(0, amount), baseDues) : 0;
+                            duesCollected = duesPause.isFirstMonth(y, m) && status === 'paid' && collectedDues >= baseDues;
+                            if (!duesCollected) duesDiscountAmount = 0;
+                            baseDues = collectedDues;
+                            regularDues = baseDues + duesDiscountAmount;
+                        }
                         let penaltyAmount = 0;
                         
                         let isPastOrCurrent = (y < currentYear || (y === currentYear && m <= currentRealMonth));
@@ -17576,7 +17659,7 @@
                         let balanceAfter = amount - totalOwed; 
                         // 과거 미납이 남아 있어도 이번 달 정상 회비를 냈다면
                         // 이번 달을 원인으로 다음 달 부과금이 다시 생기지 않는다.
-                        let currentDuesPaid = isPaymentStopped || amount >= baseDues;
+                        let currentDuesPaid = isPaymentStopped || isDuesPaused || amount >= baseDues;
                         let exemptionAppliesToNextPenalty = isExempted && !penaltyWaived && !currentDuesPaid;
                         
                         history[key] = {
@@ -17596,7 +17679,10 @@
                             balanceAfter: balanceAfter, 
                             prevStatus: prevStatus,
                             currentDuesPaid: currentDuesPaid,
-                            isPaymentStopped: isPaymentStopped
+                            isPaymentStopped: isPaymentStopped,
+                            isDuesPaused: isDuesPaused,
+                            // 중단 안내로 보여줄 달. 이미 회비를 다 낸 첫 달은 평소처럼 보여준다.
+                            showDuesPause: isDuesPaused && !duesCollected
                         };
                         
                         if (isPastOrCurrent) {
@@ -17664,7 +17750,7 @@
                                 hasPenalty = true;
                                 htmlPenalty += `<div class="w-full flex-none flex flex-wrap justify-between gap-x-3 gap-y-1"><span class="text-[13px] font-semibold text-white/90">${duesEscape(mem.name)}</span><span class="text-[12px] font-semibold text-[#3182F6]">${y}년 ${m}월 면제권 사용 · 부과금 10,000원 면제</span></div>`;
                             }
-                            if (h && h.isPaymentStopped) {
+                            if (h && (h.isPaymentStopped || h.isDuesPaused)) {
                                 return;
                             }
                             if (h && h.balanceAfter < 0) {
@@ -17764,6 +17850,34 @@
                 paidAmount: paidAmount,
                 remainingAmount: Math.max(0, payableTotal - paidAmount)
             };
+        }
+
+        // 남은 금액을 회비와 부과금으로 나눈다. 일부만 냈다면 회비부터 갚은 것으로 본다.
+        function duesDebtParts(memberHistory, targetYear, targetMonth) {
+            let penalties = 0;
+            let remaining = 0;
+            for (let year = 2025; year <= targetYear; year++) {
+                const firstMonth = year === 2025 ? 10 : 1;
+                const lastMonth = year === targetYear ? targetMonth : 12;
+                for (let month = firstMonth; month <= lastMonth; month++) {
+                    const history = memberHistory && memberHistory[`${year}-${month}`];
+                    if (!history) continue;
+                    penalties += Math.max(0, Number(history.penaltyAmount) || 0);
+                    remaining = Math.max(0, -(Number(history.balanceAfter) || 0));
+                    if (remaining === 0) penalties = 0;
+                }
+            }
+            const penalty = Math.min(penalties, remaining);
+            return { remaining: remaining, dues: remaining - penalty, penalty: penalty };
+        }
+
+        function duesPauseCard(period) {
+            if (!period) return '';
+            const text = window.EnjoyDuesPause.describe(period);
+            return `<section class="dues-pause-card" aria-label="모임비 납부 일시중단 안내">
+                <span class="dues-pause-icon" aria-hidden="true"><i class="fa-solid fa-pause"></i></span>
+                <div class="dues-pause-copy"><strong>모임비 납부 일시중단</strong><span class="dues-pause-range">${duesEscape(text.range)}</span><span class="dues-pause-resume">${duesEscape(text.resume)}</span></div>
+            </section>`;
         }
 
         function duesArrearsEntries(histories, memberName, targetYear, targetMonth) {
@@ -17869,6 +17983,8 @@
             let statusClass = 'text-[#F04452] bg-[#F04452]/10';
             if (history.isPaymentStopped) {
                 statusText = '납부중단'; statusClass = 'text-gray-400 bg-white/5';
+            } else if (history.showDuesPause) {
+                statusText = '일시중단'; statusClass = 'dues-pause-text dues-pause-badge';
             } else if (history.status === 'deferred') {
                 statusText = '납부 유예'; statusClass = 'text-yellow-400 bg-yellow-400/10';
             } else if (amounts.remainingAmount === 0) {
@@ -17912,7 +18028,25 @@
                         }).join('')}
                     </div>
                 </section>` : '';
-            body.innerHTML = `
+            if (history.showDuesPause) {
+                const debt = duesDebtParts(histories[memberName], year, month);
+                const period = window.EnjoyDuesPause.periodAt(year, month);
+                const pauseRows = [];
+                const addTextRow = function(label, value, className = 'text-white') {
+                    pauseRows.push(`<div class="flex items-center justify-between gap-4 py-2.5"><span class="shrink-0 text-[13px] font-medium text-gray-400">${duesEscape(label)}</span><strong class="text-right text-[13px] font-bold ${className}">${duesEscape(value)}</strong></div>`);
+                };
+                if (period) addTextRow('중단 기간', window.EnjoyDuesPause.describe(period).range);
+                addTextRow('이번 달 모임비', '납부 없음');
+                if (debt.dues > 0) addTextRow('중단 전 미납액', `${debt.dues.toLocaleString('ko-KR')}원`, 'text-[#F04452]');
+                if (debt.penalty > 0) addTextRow('중단 전 부과금', `${debt.penalty.toLocaleString('ko-KR')}원`, 'text-[#F04452]');
+                if (amounts.paidAmount > 0) addTextRow('이번 달에 낸 금액', `${amounts.paidAmount.toLocaleString('ko-KR')}원`, 'text-[#3182F6]');
+                body.innerHTML = `
+                    <div class="mb-3 flex items-center justify-between"><span class="rounded-full px-2.5 py-1 text-[11px] font-bold ${statusClass}">${statusText}</span></div>
+                    <div class="mb-3 flex items-baseline justify-between gap-3 px-1"><span class="text-[13px] font-bold text-gray-300">남은 금액</span><strong class="text-[22px] font-black text-white">${debt.remaining.toLocaleString('ko-KR')}원</strong></div>
+                    <div class="rounded-2xl bg-[#242426] px-4 py-1">${pauseRows.join('<div class="h-px bg-white/5"></div>')}</div>
+                    ${arrearsHtml}
+                    ${notes.length ? `<div class="mt-3 space-y-1 px-1">${notes.map(note => `<p class="text-[11px] font-medium leading-relaxed text-gray-500">· ${note}</p>`).join('')}</div>` : ''}`;
+            } else body.innerHTML = `
                 <div class="mb-3 flex items-center justify-between">
                     <span class="rounded-full px-2.5 py-1 text-[11px] font-bold ${statusClass}">${statusText}</span>
                     <span class="text-[11px] font-medium text-gray-500">회비·이월·부과금 합산</span>
@@ -17942,6 +18076,14 @@
             
             title.innerText = `${year}년 ${month}월`; 
             
+            // 납부 내역에는 보고 있는 달, 모임통장에는 이번 달 기준으로 중단 안내를 보여준다.
+            if (window.EnjoyDuesPause) {
+                const today = new Date();
+                const historyCard = document.getElementById('dues-pause-history');
+                const walletCard = document.getElementById('dues-pause-wallet');
+                if (historyCard) historyCard.innerHTML = duesPauseCard(window.EnjoyDuesPause.periodAt(year, month));
+                if (walletCard) walletCard.innerHTML = duesPauseCard(window.EnjoyDuesPause.periodAt(today.getFullYear(), today.getMonth() + 1));
+            }
             list.innerHTML = '';
             if (!window.meetingData) window.meetingData = getInitialMeetingData();
             
@@ -18015,6 +18157,26 @@
                         }
                     }
                     if (stoppedMonths.length) penaltyText = `중단 월 · ${stoppedMonths.join(', ')}`;
+                } else if (h.showDuesPause) {
+                    const debt = duesDebtParts(histAll[m.name], year, month);
+                    const paidAmount = displayAmounts.paidAmount;
+                    statusText = '일시중단';
+                    statusColorClass = 'dues-pause-text';
+                    const notes = [];
+                    if (debt.remaining > 0) {
+                        amtText = `${debt.remaining.toLocaleString()}원 미납`;
+                        const parts = [];
+                        if (debt.dues > 0) parts.push(`미납 ${debt.dues.toLocaleString()}원`);
+                        if (debt.penalty > 0) parts.push(`부과금 ${debt.penalty.toLocaleString()}원`);
+                        notes.push(`중단 전 ${parts.join(' + ')}`);
+                    } else {
+                        amtClass = paidAmount > 0 ? 'text-white' : 'text-gray-400';
+                        amtText = paidAmount > 0 ? `${paidAmount.toLocaleString()}원` : '납부 없음';
+                        penaltyColorClass = 'text-[#8B95A1]';
+                    }
+                    if (paidAmount > 0) notes.push(`이번 달 ${paidAmount.toLocaleString()}원 납부`);
+                    if (h.penaltyWaived && !m.ticketUsedByUid) notes.push('부과금 10,000원 면제');
+                    penaltyText = notes.join(' · ');
                 } else if (isPaid) {
                     if (h.amount >= totalOwed) {
                         amtClass = 'text-white';
@@ -18103,7 +18265,7 @@
 
                 // 부과금이나 이월 미납이 있을 때는 현재 납부액/잔여액만으로는
                 // 총액을 알기 어려우므로, 실제 총 납부금액과 구성을 항상 따로 표시한다.
-                const hasExtraPayment = !isPaymentStopped && (h.carriedDebt > 0 || h.penaltyAmount > 0 || h.penaltyWaived || overduePenaltyAmount > 0 || h.duesDiscountAmount > 0);
+                const hasExtraPayment = !isPaymentStopped && !h.showDuesPause && (h.carriedDebt > 0 || h.penaltyAmount > 0 || h.penaltyWaived || overduePenaltyAmount > 0 || h.duesDiscountAmount > 0);
                 if (hasExtraPayment) {
                     const paidAmount = Math.max(0, Number(h.amount) || 0);
                     const remainingAmount = Math.max(0, payableTotal - paidAmount);
@@ -18227,7 +18389,10 @@
             const duesAmount = year >= 2026 ? '20,000원' : '15,000원';
             const lastDayOfMonth = new Date(year, month, 0).getDate();
             const duesDateStr = `${keyPrefix}-${String(lastDayOfMonth).padStart(2, '0')}`;
-            events[duesDateStr] = (events[duesDateStr]||[]).concat([{ type: 'dues', title: '회비 납부일 💰', time: duesAmount }]);
+            // 일시중단 기간에는 회비 납부일을 표시하지 않는다.
+            if (!(window.EnjoyDuesPause && window.EnjoyDuesPause.isPaused(year, month))) {
+                events[duesDateStr] = (events[duesDateStr]||[]).concat([{ type: 'dues', title: '회비 납부일 💰', time: duesAmount }]);
+            }
             
             const birthdays = { '01-02': '전시기 생일 🎂', '03-22': '이진누 생일 🎂', '04-01': '오스틴 생일 🎂', '06-05': '홍박사 생일 🎂', '06-12': '류짱 생일 🎂', '10-15': '성원제 생일 🎂' }; Object.entries(birthdays).forEach(([d, t]) => { const [m, day] = d.split('-'); if (parseInt(m) === month) { const k = `${keyPrefix}-${day}`; events[k] = (events[k] || []).concat([{ type: 'bday', title: t, time: '하루 종일' }]); } });
             if(month===6) { const l = new Date(year, month, 0).getDate(); const a = year - 2024; for(let i=1; i<=l; i++) { const k = `${keyPrefix}-${String(i).padStart(2,'0')}`; events[k] = (events[k]||[]).concat([{type:'anniv', title:`엔조이 ${a}주년 🎉`, time:'하루종일'}]); } }
@@ -21842,7 +22007,7 @@
     </script>
 
     <!-- Firebase Module -->
-    <script src="meeting-benefits.js?v=20261030-year1"></script>
+    <script src="meeting-benefits.js?v=20261201-pause1"></script>
     <script src="meeting-exemptions.js?v=20261029-approval2"></script>
     <script src="biseo-host.js?v=20261116-veron-spotlight-2"></script>
     <section id="drop-games-screen" hidden role="dialog" aria-modal="true" aria-labelledby="drop-wallet-heading">
@@ -21998,6 +22163,7 @@
         window.enjoyInstallLocalData && window.enjoyInstallLocalData();
         
         window.MEETING_PATH = ['meeting_account', 'dues_status'];
+        window.DUES_PAUSE_PATH = ['meeting_account', 'dues_pause'];
         window.SCHEDULE_PATH = ['meeting_account', 'schedules'];
         window.BACKUP_PATH = ['meeting_account', 'backups', 'history']; 
         window.NOTICE_ALERT_PATH = ['app_settings', 'notice_alert'];
@@ -22053,6 +22219,7 @@
                 // [수정] Firestore Internal Assertion 에러를 방지하기 위해
                 // 기존 스트림 구독을 정리(unsubscribe)한 후 새로 구독하도록 수정했습니다.
                 let unsubMeeting = null;
+                let unsubDuesPause = null;
                 let unsubSchedule = null;
                 let unsubNoticeAlert = null;
 
@@ -22061,6 +22228,9 @@
                     window.enjoyResetMemberSync?.();
                     if (window.enjoyWalletLoading) window.enjoyWalletLoading.reset();
                     if (unsubMeeting) { unsubMeeting(); unsubMeeting = null; }
+                    if (unsubDuesPause) { unsubDuesPause(); unsubDuesPause = null; }
+                    window.EnjoyDuesPause?.reset();
+                    window.duesPauseLoading?.(false);
                     if (unsubSchedule) { unsubSchedule(); unsubSchedule = null; }
                     if (unsubNoticeAlert) { unsubNoticeAlert(); unsubNoticeAlert = null; }
                     if (window.setHomeNoticeAlert) window.setHomeNoticeAlert(false);
@@ -22151,6 +22321,17 @@
                     // 일정/모임통장 파이어베이스 동기화 — 정식 멤버 확정 후에만 호출됨
                     window.enjoyEnableSync = function () {
                         if (window.__enjoySyncOn) return; window.__enjoySyncOn = true;
+                        // 모임비 일시중단 설정. 문서가 없으면 meeting-pause.js의 기본 설정을 쓴다.
+                        window.duesPauseLoading?.(true);
+                        if (window.EnjoyDuesPause) unsubDuesPause = onSnapshot(doc(window.meetingDb, ...window.DUES_PAUSE_PATH), { includeMetadataChanges: true }, (docSnap) => {
+                            const confirmed = docSnap.metadata.fromCache === false;
+                            if (docSnap.exists()) {
+                                if (!window.EnjoyDuesPause.set(docSnap.data())) console.warn('모임비 일시중단 설정 형식이 올바르지 않아 이전 설정을 유지합니다.');
+                            } else if (confirmed) window.EnjoyDuesPause.reset();
+                            window.refreshDuesPause?.();
+                            if (confirmed) window.duesPauseLoading?.(false);
+                        }, (error) => { console.warn('Dues pause snapshot error:', error); window.duesPauseLoading?.(false); });
+                        else window.duesPauseLoading?.(false);
                         unsubMeeting = window.enjoyInitialSnapshot('meeting', doc(window.meetingDb, ...window.MEETING_PATH), (docSnap) => {
                             if (docSnap.exists()) {
                                 if (typeof window.updateMeetingUI === 'function') { window.updateMeetingUI(docSnap.data()); }

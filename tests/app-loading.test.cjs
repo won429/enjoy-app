@@ -143,6 +143,24 @@ test('the actual Firebase startup opens after verified profile while slow feeds 
   assert.equal(ui.gate.snapshot().states.drop,'ready');
 });
 
+test('the live dues pause setting is applied, kept when missing only from cache, and reset when the server has none',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const start=html.indexOf("                        window.duesPauseLoading?.(true);"),end=html.indexOf('                        unsubMeeting = window.enjoyInitialSnapshot',start);
+  const log=[];let receive,fail,reference;
+  const window={meetingDb:{},DUES_PAUSE_PATH:['meeting_account','dues_pause'],duesPauseLoading:value=>log.push('loading:'+value),refreshDuesPause:()=>log.push('refresh'),
+    EnjoyDuesPause:{set:value=>{log.push('set:'+value.id);return value.id!=='bad';},reset:()=>log.push('reset')}};
+  vm.runInNewContext('let unsubDuesPause;'+html.slice(start,end),{window,console:{warn:()=>log.push('warn')},doc:(db,...parts)=>parts.join('/'),
+    onSnapshot(ref,options,next,error){reference=ref;receive=next;fail=error;return()=>{};}});
+  const snap=(id,fromCache)=>({exists:()=>!!id,data:()=>({id}),metadata:{fromCache}});
+  const run=fn=>{log.length=0;fn();return [...log];};
+  assert.equal(reference,'meeting_account/dues_pause');
+  assert.deepEqual(run(()=>receive(snap(null,true))),['refresh']);
+  assert.deepEqual(run(()=>receive(snap('ok',false))),['set:ok','refresh','loading:false']);
+  assert.deepEqual(run(()=>receive(snap('bad',false))),['set:bad','warn','refresh','loading:false']);
+  assert.deepEqual(run(()=>receive(snap(null,false))),['reset','refresh','loading:false']);
+  assert.deepEqual(run(()=>fail(new Error('offline'))),['warn','loading:false']);
+});
+
 test('profile classification uses the server document rather than a possibly stale cached membership',async()=>{
   const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   const start=html.indexOf('        async function loadMyName() {'),end=html.indexOf('        async function takenNames()',start);

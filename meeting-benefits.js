@@ -159,13 +159,13 @@
         const state = stateFor(root.meetingData, name, root.calculateMemberHistory, now);
         const history = state.outstanding.filter(item => {
             const h = item.h;
-            return !h.isPaymentStopped && (h.status === 'deferred' || h.penaltyAmount > 0 ||
+            return !h.isPaymentStopped && ((h.status === 'deferred' && !h.isDuesPaused) || h.penaltyAmount > 0 ||
                 (item.key !== `${now.getFullYear()}-${now.getMonth() + 1}` && !h.currentDuesPaid));
         }).map(item => {
             const h = item.h;
             const parts = [];
             const unpaid = Math.max(0, h.regularDues - h.amount);
-            if (h.status === 'deferred') parts.push(`유예 회비 ${won(unpaid)}`);
+            if (h.status === 'deferred' && !h.isDuesPaused) parts.push(`유예 회비 ${won(unpaid)}`);
             else if (unpaid) parts.push(`미납 회비 ${won(unpaid)}`);
             if (h.penaltyAmount) parts.push(`부과금 ${won(h.penaltyAmount)}`);
             return `<li><span class="meeting-benefits-month">${item.year}년 ${item.month}월</span><span class="meeting-benefits-description ${h.status === 'deferred' ? 'is-deferred' : ''}">${parts.join(' · ')}</span></li>`;
