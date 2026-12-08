@@ -1284,25 +1284,6 @@
         .drop-upload-option:nth-child(2) { animation: popoverStepIn .38s .21s both; }
         .drop-upload-option i { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; flex: none; border-radius: .75rem; color: #5BA1FF; background: rgba(49,130,246,.12); font-size: .9375rem; }
         .drop-upload-option:active { transform: scale(.97); background: rgba(255,255,255,.12); }
-        .drop-upload-status {
-            position: fixed;
-            left: 50%;
-            bottom: calc(5.75rem + env(safe-area-inset-bottom));
-            z-index: 95;
-            max-width: calc(100vw - 2rem);
-            padding: .6875rem 1rem;
-            border: .0625rem solid rgba(255,255,255,.14);
-            border-radius: 62.4375rem;
-            color: #F2F4F6;
-            background: rgba(24,24,27,.9);
-            box-shadow: 0 .75rem 2rem rgba(0,0,0,.3);
-            -webkit-backdrop-filter: blur(1rem);
-            backdrop-filter: blur(1rem);
-            font-size: .75rem;
-            font-weight: 750;
-            text-align: center;
-            transform: translateX(-50%);
-        }
 
         /* 멤버 프로필 선택 팝오버 */
         .profile-action-backdrop { position: fixed; inset: 0; z-index: 84; background: rgba(0,0,0,.18); }
@@ -7567,7 +7548,6 @@
             .drop-upload-sheet-head strong, .drop-upload-option { color: #191F28; }
             .drop-upload-sheet-close { background: rgba(0,0,0,.055); }
             .drop-upload-option:active { background: rgba(0,0,0,.055); }
-            .drop-upload-status { border-color: rgba(0,0,0,.08); color: #191F28; background: rgba(255,255,255,.9); box-shadow: 0 .75rem 2rem rgba(15,23,42,.14); }
             .story-strip-title, .story-person-name { color: #191F28; }
             .story-strip-note { color: #8B95A1; }
             .story-avatar-gap { background: #F2F4F6; }
@@ -9899,8 +9879,6 @@
         </div>
     </div>
 
-    <input id="drop-camera-input" type="file" accept="image/*" capture="environment" hidden>
-    <input id="drop-gallery-input" type="file" accept="image/*" hidden>
     <div id="drop-upload-sheet-backdrop" class="drop-upload-sheet-backdrop hidden" onclick="window.closeDropPicker()"></div>
     <section id="drop-upload-sheet" class="drop-upload-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="drop-upload-title" aria-hidden="true" tabindex="-1" inert>
         <div class="drop-upload-sheet-head">
@@ -9908,12 +9886,9 @@
             <button type="button" class="drop-upload-sheet-close" onclick="window.closeDropPicker()" aria-label="닫기"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="drop-upload-options">
-            <button type="button" class="drop-upload-option" onclick="window.chooseDropPhoto('camera')"><i class="fa-solid fa-camera" aria-hidden="true"></i><span>사진 찍기</span></button>
-            <button type="button" class="drop-upload-option" onclick="window.chooseDropPhoto('gallery')"><i class="fa-regular fa-images" aria-hidden="true"></i><span>갤러리에서 선택</span></button>
             <button type="button" class="drop-upload-option" onclick="window.openDropComposer()"><i class="ph ph-pencil-simple" aria-hidden="true"></i><span>글쓰기</span></button>
         </div>
     </section>
-    <div id="drop-upload-status" class="drop-upload-status hidden" role="status" aria-live="polite"></div>
 
     <div id="drop-comments-layer" class="drop-comments-layer hidden" role="dialog" aria-modal="true" aria-labelledby="drop-detail-title" aria-hidden="true">
         <section class="drop-detail-screen">
@@ -19518,19 +19493,13 @@
             if (homeWd) homeWd.classList.toggle('hidden', !window.enjoyUser);
         }
 
-        /* ----- 드롭: 멤버 사진 업로드 + Cloudinary 링크/Firebase 피드 ----- */
-        const DROP_CLOUDINARY = {
-            cloudName: 'dpnljgudv',
-            uploadPreset: 'stories_unsigned',
-            folder: 'enjoy_drop'
-        };
+        /* ----- 드롭: 멤버 글/일정 Firebase 피드 (예전 사진 게시물은 보기만 가능) ----- */
         const DROP_VISIBLE_MS = 24 * 60 * 60 * 1000;
         window._dropPosts = [];
         window._dropPostsUnsub = null;
         window._dropLoading = false;
         window._dropBusy = false;
         window._dropError = '';
-        window._dropStatusTimer = null;
         window._dropExpiryTimer = null;
         window._dropLikeBusy = {};
         window._dropCommentsPostId = '';
@@ -19877,7 +19846,7 @@
                 return;
             }
             if (!posts.length) {
-                wrap.innerHTML = feedNotice + '<div class="drop-feed-state"><i class="fa-solid fa-plus" aria-hidden="true"></i><strong>' + window.enjoyDropText('첫 번째 드롭을 남겨보세요.') + '</strong><span>' + (window.enjoyIsLocalGuest && window.enjoyIsLocalGuest() ? '사진과 글은 이 기기에 계속 저장돼요.' : '드롭 추가에서 사진, 이야기 또는 일정을 올려보세요.') + '</span></div>';
+                wrap.innerHTML = feedNotice + '<div class="drop-feed-state"><i class="fa-solid fa-plus" aria-hidden="true"></i><strong>' + window.enjoyDropText('첫 번째 드롭을 남겨보세요.') + '</strong><span>' + (window.enjoyIsLocalGuest && window.enjoyIsLocalGuest() ? '글은 이 기기에 계속 저장돼요.' : '드롭 추가에서 이야기 또는 일정을 올려보세요.') + '</span></div>';
                 return;
             }
             wrap.innerHTML = feedNotice + ((window._dropError || window._communityError) ? '<div class="drop-feed-state" role="status"><span>' + dropEsc(window._dropError || window._communityError) + '</span></div>' : '') + '<div class="drop-feed-grid">' + posts.map(function (post) {
@@ -20462,123 +20431,6 @@
             window._dropPickerTrigger = null;
         };
 
-        window.chooseDropPhoto = function (source) {
-            const input = document.getElementById(source === 'camera' ? 'drop-camera-input' : 'drop-gallery-input');
-            window.closeDropPicker();
-            if (input) input.click();
-        };
-
-        function setDropStatus(message, keep) {
-            const status = document.getElementById('drop-upload-status');
-            if (!status) return;
-            if (window._dropStatusTimer) window.clearTimeout(window._dropStatusTimer);
-            status.textContent = message || '';
-            status.classList.toggle('hidden', !message);
-            if (message && !keep) {
-                window._dropStatusTimer = window.setTimeout(function () { status.classList.add('hidden'); }, 2600);
-            }
-        }
-
-        function dropFileToImage(file) {
-            return new Promise(function (resolve, reject) {
-                const image = new Image();
-                const url = URL.createObjectURL(file);
-                image.onload = function () { URL.revokeObjectURL(url); resolve(image); };
-                image.onerror = function () { URL.revokeObjectURL(url); reject(new Error('이미지를 불러오지 못했어요.')); };
-                image.src = url;
-            });
-        }
-
-        async function compressDropImage(file) {
-            if (!file || !String(file.type || '').startsWith('image/')) throw new Error('이미지 파일만 올릴 수 있어요.');
-            if (file.size > 25 * 1024 * 1024) throw new Error('25MB 이하의 사진을 선택해 주세요.');
-            const image = await dropFileToImage(file);
-            const maxSide = 2000;
-            const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-            const width = Math.max(1, Math.round(image.width * scale));
-            const height = Math.max(1, Math.round(image.height * scale));
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const context = canvas.getContext('2d');
-            context.drawImage(image, 0, 0, width, height);
-            const blob = await new Promise(function (resolve) {
-                canvas.toBlob(function (value) { resolve(value || file); }, 'image/jpeg', .86);
-            });
-            return { blob: blob, width: width, height: height };
-        }
-
-        async function uploadDropImage(blob, user) {
-            if (window.enjoyIsLocalGuest && window.enjoyIsLocalGuest()) {
-                return { secure_url: await window.enjoyLocalPhotoUrl(blob), public_id: '', localOnly: true };
-            }
-            const form = new FormData();
-            form.append('file', blob, 'drop-' + user.uid + '-' + Date.now() + '.jpg');
-            form.append('upload_preset', DROP_CLOUDINARY.uploadPreset);
-            form.append('folder', DROP_CLOUDINARY.folder);
-            const response = await fetch('https://api.cloudinary.com/v1_1/' + DROP_CLOUDINARY.cloudName + '/image/upload', {
-                method: 'POST', body: form
-            });
-            const data = await response.json().catch(function () { return {}; });
-            if (!response.ok || !data.secure_url) {
-                const message = data.error && data.error.message ? data.error.message : '사진 업로드에 실패했어요.';
-                throw new Error(message);
-            }
-            return data;
-        }
-
-        async function handleDropPhoto(file) {
-            const user = dropUser();
-            if (!file || !user || window._dropBusy) return;
-            if (!window.fsAddDoc || !window.fsCol) {
-                setDropStatus('Firebase 연결을 기다려 주세요.');
-                return;
-            }
-            window._dropBusy = true;
-            renderMembers();
-            setDropStatus('사진을 준비하고 있어요…', true);
-            try {
-                const prepared = await compressDropImage(file);
-                setDropStatus('사진을 올리고 있어요…', true);
-                const uploaded = await uploadDropImage(prepared.blob, user);
-                const now = Date.now();
-                await window.fsAddDoc(window.fsCol('drop_posts'), {
-                    imageUrl: uploaded.secure_url,
-                    publicId: uploaded.public_id || '',
-                    storageProvider: uploaded.localOnly ? 'device' : 'cloudinary',
-                    storageFolder: uploaded.localOnly ? '' : DROP_CLOUDINARY.folder,
-                    width: Number(uploaded.width) || prepared.width,
-                    height: Number(uploaded.height) || prepared.height,
-                    authorUid: user.uid,
-                    authorName: dropAuthorName(user),
-                    authorPhoto: user.photoURL || '',
-                    likedBy: [],
-                    likedByProfiles: {},
-                    likeCount: 0,
-                    commentCount: 0,
-                    createdAt: now,
-                    expiresAt: window.enjoyIsLocalGuest && window.enjoyIsLocalGuest() ? null : now + DROP_VISIBLE_MS,
-                    updatedAt: now
-                });
-                setDropStatus(window.enjoyIsLocalGuest && window.enjoyIsLocalGuest() ? '일기에 사진을 저장했어요.' : '드롭에 사진을 올렸어요.');
-            } catch (error) {
-                console.error('drop upload', error);
-                setDropStatus(error && error.message ? error.message : '사진을 올리지 못했어요.');
-            } finally {
-                window._dropBusy = false;
-                renderMembers();
-            }
-        }
-
-        ['drop-camera-input', 'drop-gallery-input'].forEach(function (id) {
-            const input = document.getElementById(id);
-            if (!input) return;
-            input.addEventListener('change', function () {
-                const file = input.files && input.files[0];
-                input.value = '';
-                handleDropPhoto(file);
-            });
-        });
         function isProtectedDropMedia(target) {
             return !!(target && target.closest && target.closest('#drop-feed .drop-feed-photo, #drop-detail-post .drop-feed-photo, #drop-viewer-layer .drop-viewer-image-shell, #drop-viewer-layer .drop-viewer-blur'));
         }

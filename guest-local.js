@@ -251,10 +251,6 @@
         finishEntry();
     };
     root.enjoyGuest = root.enjoyRequestGuestEntry;
-    root.enjoyLocalPhotoUrl = blob => new Promise((resolve, reject) => {
-        const reader = new root.FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('사진을 읽지 못했어요.'));
-        reader.readAsDataURL(blob);
-    });
     root.addEventListener && root.addEventListener('storage', event => { if (active() && event.key === RECORDS_KEY) publish(); });
     root.enjoyInstallLocalData();
 })(typeof window !== 'undefined' ? window : globalThis);
