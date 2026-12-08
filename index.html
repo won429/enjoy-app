@@ -9643,9 +9643,6 @@
     <!-- 사이트를 열 때 뜨는 공지 (여러 장) -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
-            <linearGradient id="ln-mega-body" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse"><stop stop-color="#FF8A4C"/><stop offset="1" stop-color="#F0442E"/></linearGradient>
-            <linearGradient id="ln-mega-mouth" x1="10" y1="40" x2="40" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#E9EEF5"/><stop offset="1" stop-color="#B7C2D0"/></linearGradient>
-            <linearGradient id="ln-mega-handle" x1="30" y1="60" x2="44" y2="86" gradientUnits="userSpaceOnUse"><stop stop-color="#5D6B7E"/><stop offset="1" stop-color="#3A4555"/></linearGradient>
             <linearGradient id="ln-clap-body" x1="14" y1="36" x2="82" y2="86" gradientUnits="userSpaceOnUse"><stop stop-color="#4A5568"/><stop offset="1" stop-color="#1F2633"/></linearGradient>
             <linearGradient id="ln-clap-top" x1="14" y1="14" x2="82" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#5B6577"/><stop offset="1" stop-color="#2C3442"/></linearGradient>
             <linearGradient id="ln-clap-play" x1="36" y1="48" x2="62" y2="76" gradientUnits="userSpaceOnUse"><stop stop-color="#FF6B6B"/><stop offset="1" stop-color="#E5484D"/></linearGradient>
@@ -9656,22 +9653,9 @@
         <div class="wallet-notice-sheet launch-notice-sheet" role="dialog" aria-modal="true" aria-label="공지">
             <div class="launch-notice-top">
                 <span class="wallet-notice-handle" aria-hidden="true"></span>
-                <span class="launch-notice-count" data-launch-count>1 / 3</span>
+                <span class="launch-notice-count" data-launch-count>1 / 2</span>
             </div>
             <div class="launch-notice-pages" data-launch-pages>
-                <section class="launch-notice-page" data-launch-page="dues" data-dues-pause-only>
-                    <svg class="wallet-notice-emoji" viewBox="0 0 96 96" fill="none" aria-hidden="true">
-                        <path d="M33 62l6 20a5 5 0 0 0 6.2 3.4l2.4-.7a5 5 0 0 0 3.4-6.2L45.6 62H33z" fill="url(#ln-mega-handle)"/>
-                        <path d="M14 41a8 8 0 0 1 8-8h14v30H22a8 8 0 0 1-8-8V41z" fill="url(#ln-mega-mouth)"/>
-                        <path d="M36 33l34-17a4 4 0 0 1 5.8 3.6v58.8A4 4 0 0 1 70 82L36 63V33z" fill="url(#ln-mega-body)"/>
-                        <path d="M76 19.6v58.8a4 4 0 0 1-1.2 2.9V16.7c.75.73 1.2 1.75 1.2 2.9z" fill="#C7311F"/>
-                        <ellipse cx="80" cy="48" rx="6" ry="13" fill="#FFB27D"/>
-                        <path d="M40 36l26-13" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
-                        <path d="M86 30l6-5M88 48h7M86 66l6 5" stroke="#FFC24D" stroke-width="4" stroke-linecap="round"/>
-                    </svg>
-                    <h2 class="wallet-notice-title"><span data-dues-pause-when>11월부터</span><br>모임비 납부를 잠시 멈춰요</h2>
-                    <p class="wallet-notice-body">자세한 내용은 단톡을 확인해주세요.<br>단톡에 내용이 없다면 편하게 물어봐주세요.</p>
-                </section>
                 <section class="launch-notice-page" data-launch-page="vlog" data-members-only>
                     <svg class="wallet-notice-emoji" viewBox="0 0 96 96" fill="none" aria-hidden="true">
                         <rect x="12" y="36" width="72" height="50" rx="8" fill="url(#ln-clap-body)"/>
@@ -9718,7 +9702,7 @@
         const link = notice.querySelector('[data-launch-link]');
         const area = notice.querySelector('[data-launch-pages]');
         let pages = [], index = 0, shown = false, previousFocus = null;
-        // 각 장의 아래 보조 버튼: 2장(브이로그)은 바로 보러가기, 마지막 장은 모두 닫기.
+        // 각 장의 아래 보조 버튼: 브이로그 장은 바로 보러가기, 마지막 장은 모두 닫기.
         function render() {
             pages.forEach(function (page, i) {
                 page.classList.toggle('is-active', i === index);
@@ -9757,10 +9741,8 @@
             if (document.querySelector('dialog[open]')) { window.setTimeout(window.showLaunchNotice, 600); return; }
             // 브이로그 장은 브이로그를 볼 수 있는 정식 멤버에게만 보여준다.
             const member = !!(window.enjoyCanSeeVlog && window.enjoyCanSeeVlog());
-            // 모임비 장은 일시중단 기간에만 보여준다.
-            const paused = window.updateDuesPauseNotice();
             pages = Array.from(notice.querySelectorAll('[data-launch-page]')).filter(function (page) {
-                const allowed = (member || !page.hasAttribute('data-members-only')) && (paused || !page.hasAttribute('data-dues-pause-only'));
+                const allowed = (member || !page.hasAttribute('data-members-only'));
                 page.hidden = !allowed;
                 return allowed;
             });
@@ -9810,7 +9792,7 @@
             const stop = loading.subscribe(function (state) {
                 if (shown || !state.completed) return;
                 shown = true;
-                window.whenDuesPauseReady(function () { window.setTimeout(window.showLaunchNotice, 350); });
+                window.setTimeout(window.showLaunchNotice, 350);
                 if (stop) window.setTimeout(stop, 0);
             });
         }
