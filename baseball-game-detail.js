@@ -1519,7 +1519,7 @@
                 const sideGapClass = isAllstarGame ? 'gap-1' : 'gap-3';
                 const allstarNameStyle = isAllstarGame ? 'font-size:clamp(0.8125rem,4.2vw,1.375rem);white-space:nowrap;line-height:1;' : '';
 
-                sbh = `<div class="sb-dark scoreboard-surface w-[calc(100%+3rem)] -mx-6 rounded-none border-x-0 relative overflow-hidden mb-5 shadow-xl flex flex-col border-y border-white/15" style="background: linear-gradient(to right, ${h1}E6 0%, #18181b 45%, #18181b 55%, ${h2}E6 100%); --score-away-soft:${h1}24; --score-home-soft:${h2}24;">
+                sbh = `<div class="sb-dark scoreboard-surface w-[calc(100%+3rem)] -mx-6 rounded-none border-x-0 relative overflow-hidden mb-5 shadow-xl flex flex-col border-y border-white/15" style="background: linear-gradient(to right, ${h1}E6 0%, #18181b 45%, #18181b 55%, ${h2}E6 100%); --score-away-soft:${h1}24; --score-home-soft:${h2}24; --score-away:${h1}; --score-home:${h2};">
                     ${teamLogos[m.team1] ? `<img src="${teamLogos[m.team1]}" class="scoreboard-team-watermark absolute -left-6 top-[35%] -translate-y-1/2 w-32 h-32 opacity-15 grayscale mix-blend-overlay pointer-events-none scale-110">` : ''}
                     ${teamLogos[m.team2] ? `<img src="${teamLogos[m.team2]}" class="scoreboard-team-watermark absolute -right-6 top-[35%] -translate-y-1/2 w-32 h-32 opacity-15 grayscale mix-blend-overlay pointer-events-none scale-110">` : ''}
                     
@@ -1782,6 +1782,8 @@
 
     document.documentElement.classList.toggle('light-mode', window.matchMedia('(prefers-color-scheme: light)').matches);
     document.body.dataset.theme = selectedTeam;
+    // 2027 시즌 경기는 점수판 가운데를 비우지 않고 두 팀 색이 이어지게 한다.
+    if ((params.get('matchDate') || '') >= '2027-01-01') document.body.classList.add('season-2027');
     loadHistory();
     refreshRankingFromHistory();
     refreshRequestedGame(true);
