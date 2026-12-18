@@ -6170,6 +6170,7 @@
             background: transparent;
             box-shadow: none;
         }
+        .kbo-original-date-button:disabled { opacity: .3; pointer-events: none; }
         .kbo-original-date-button {
             width: 2rem;
             height: 2rem;
@@ -10622,6 +10623,19 @@
         const enjoyBaseballCompetitionDates = {};
         let enjoyBaseballMoreDailyDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
         let enjoyBaseballMoreMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        // 2026 시즌 화면은 정규시즌 10월, 포스트시즌 11월에서 멈춘다. 2027 경기는 이 화면에 섞지 않는다.
+        const enjoyBaseball2026LastDates = { regular: '2026-10-31', postseason: '2026-11-30' };
+        function enjoyBaseball2026LastDate(competition) {
+            const parts = enjoyBaseball2026LastDates[competition || enjoyBaseballCompetition].split('-').map(Number);
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+        function enjoyBaseball2026ClampDates() {
+            const last = enjoyBaseball2026LastDate();
+            if (enjoyBaseballMoreDailyDate > last) enjoyBaseballMoreDailyDate = new Date(last);
+            const lastMonth = new Date(last.getFullYear(), last.getMonth(), 1);
+            if (enjoyBaseballMoreMonth > lastMonth) enjoyBaseballMoreMonth = lastMonth;
+        }
+        enjoyBaseball2026ClampDates();
         let enjoyBaseballMoreHistoryPromise = null;
         let enjoyBaseballMoreHistoryLoadedSource = '';
         let enjoyBaseballMoreHistoryGames = null;
@@ -10770,6 +10784,7 @@
             }
             enjoyBaseballMoreDailyDate = new Date(saved.date);
             enjoyBaseballMoreMonth = new Date(saved.month);
+            enjoyBaseball2026ClampDates();
             renderKboScoreboard();
             const home = document.getElementById('home-screen');
             if (home) home.scrollTop = 0;
@@ -10966,6 +10981,11 @@
             const competitionBadge = document.getElementById('kbo-more-competition');
             if (competitionBadge) competitionBadge.textContent = requestedMonth.getFullYear() + ' KBO' + (postseason ? ' 포스트시즌' : '');
             title.textContent = requestedMonth.getFullYear() + '년 ' + (requestedMonth.getMonth() + 1) + '월';
+            const nextMonthButton = document.querySelector('[onclick="window.changeKboMoreMonth(1)"]');
+            if (nextMonthButton) {
+                const last = enjoyBaseball2026LastDate(competition);
+                nextMonthButton.disabled = requestedMonth >= new Date(last.getFullYear(), last.getMonth(), 1);
+            }
             if (!enjoyBaseballMoreMonthCache.has(enjoyBaseballMonthKey(requestedMonth))) {
                 grid.innerHTML = enjoyBaseballSkeleton('calendar');
             }
@@ -11045,12 +11065,14 @@
             (sourceGames || enjoyBaseballMoreAllGames()).slice().sort(function (a, b) {
                 return String(a.date || '').localeCompare(String(b.date || '')) || String(a.time || '').localeCompare(String(b.time || ''));
             }).forEach(function (game) {
+                if (String(game.date || '') > enjoyBaseball2026LastDates.postseason) return;
                 // 기존 JS 파일처럼 라운드 필드가 없어도 두 팀의 정규시즌 144경기 이후는 별도로 집계한다.
                 const afterBaseline = String(game.date || '') > enjoyBaseballRankingBaseline.date;
                 if (enjoyBaseballPostseasonRound(game) || (afterBaseline && played[game.team1] >= 144 && played[game.team2] >= 144)) {
                     postseason.push(game);
                     return;
                 }
+                if (String(game.date || '') > enjoyBaseball2026LastDates.regular) return;
                 regular.push(game);
                 if (afterBaseline && game.gameStatus === '종료' && !enjoyBaseballIsCanceled(game)) {
                     if (played[game.team1] != null) played[game.team1] += 1;
@@ -11852,6 +11874,7 @@
             const wrap = document.getElementById('baseball-detail-content');
             if (!wrap) return;
             if (enjoyBaseballSeason === '2027') { renderKbo2027Season(); return; }
+            enjoyBaseball2026ClampDates();
             const postseason = enjoyBaseballCompetition === 'postseason';
             window.stopKboSeasonBannerAuto();
             if (enjoyBaseballRankingTrendResizeObserver) enjoyBaseballRankingTrendResizeObserver.disconnect();
@@ -12005,6 +12028,7 @@
         window.changeKboMoreDailyDate = function (delta) {
             window.haptic && window.haptic();
             enjoyBaseballMoreDailyDate.setDate(enjoyBaseballMoreDailyDate.getDate() + Number(delta || 0));
+            enjoyBaseball2026ClampDates();
             renderEnjoyBaseballDailyDial();
             if (!enjoyBaseballMoreMonthCache.has(enjoyBaseballMonthKey(enjoyBaseballMoreDailyDate))) {
                 const list = document.getElementById('kbo-more-daily-list');
@@ -12017,6 +12041,7 @@
         window.changeKboMoreMonth = function (delta) {
             window.haptic && window.haptic();
             enjoyBaseballMoreMonth = new Date(enjoyBaseballMoreMonth.getFullYear(), enjoyBaseballMoreMonth.getMonth() + Number(delta || 0), 1);
+            enjoyBaseball2026ClampDates();
             renderEnjoyBaseballMoreCalendar();
         };
         window.focusKboMoreCalendar = function (team) {
