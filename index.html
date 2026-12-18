@@ -3753,6 +3753,29 @@
         .kbo27-c-st.is-lose { color: #3182F6; font-weight: 900; }
         .kbo27-cutline { position: relative; height: 0; border-top: 2px solid #fff; }
         .kbo27-cutline span { position: absolute; right: 0; top: -.875rem; color: #9EA4AE; font-size: .5625rem; font-weight: 800; }
+        .kbo27-cal-tabs { display: flex; gap: 1.25rem; margin-bottom: .875rem; border-bottom: 1px solid rgba(255,255,255,.1); }
+        .kbo27-cal-tab { display: flex; align-items: center; gap: .375rem; padding: .25rem 0 .625rem; margin-bottom: -1px; border-bottom: 2px solid transparent; color: #6B7684; font-size: .9375rem; font-weight: 700; }
+        .kbo27-cal-tab.is-active { color: #fff; font-weight: 900; border-bottom-color: #fff; }
+        .kbo27-cal-tab-logo { width: 1.125rem; height: 1.125rem; object-fit: contain; opacity: .45; }
+        .kbo27-cal-tab.is-active .kbo27-cal-tab-logo { opacity: 1; }
+        .kbo27-week-nav button:disabled { opacity: .3; pointer-events: none; }
+        .kbo27-cal-head, .kbo27-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+        .kbo27-cal-head { padding: .375rem 0; border-bottom: 1px solid rgba(255,255,255,.1); color: #8B95A1; font-size: .6875rem; font-weight: 700; text-align: center; }
+        .kbo27-cal-head .is-sun { color: #F04452; }
+        .kbo27-cal-head .is-sat { color: #3182F6; }
+        .kbo27-cal-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 3.625rem; padding: .25rem .125rem .4375rem; border-bottom: 1px solid rgba(255,255,255,.05); }
+        .kbo27-cal-day.is-game { margin: .1875rem .125rem; height: 3.25rem; border-bottom: 0; border-radius: .625rem; background: color-mix(in srgb, var(--opp-color) 22%, #171719); }
+        .kbo27-cal-day.is-game:active { opacity: .7; }
+        .kbo27-cal-num { position: absolute; left: .4375rem; top: .3125rem; color: #6B7684; font-size: .625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .kbo27-cal-day.is-game .kbo27-cal-num { color: #D1D6DB; font-weight: 900; }
+        .kbo27-cal-day.is-today .kbo27-cal-num { color: #3182F6; font-weight: 900; }
+        .kbo27-cal-home { position: absolute; right: .375rem; top: .375rem; color: #8B95A1; font-size: .5rem; }
+        .kbo27-cal-logo { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+        .kbo27-cal-stamp { position: absolute; right: .25rem; bottom: .25rem; min-width: .875rem; padding: 0 .1875rem; border-radius: .25rem; color: #fff; font-size: .5625rem; font-weight: 900; line-height: .875rem; text-align: center; }
+        .kbo27-cal-stamp.is-win { background: #17B96B; }
+        .kbo27-cal-stamp.is-lose { background: #4285F4; }
+        .kbo27-cal-stamp.is-draw { background: #92979E; }
+        .kbo27-cal-stamp.is-canceled { background: #92979E; }
         /* 2027 알약: 가운데를 비우지 않고 두 팀 색이 이어지며 섞인다 */
         .kbo-original-game-card.is-blend {
             background: linear-gradient(100deg, color-mix(in srgb, var(--away-color, #64748B) 34%, #171719) 0%, color-mix(in srgb, var(--home-color, #64748B) 34%, #171719) 100%);
@@ -3771,6 +3794,14 @@
             .kbo27-c-rank { color: #B0B8C1; }
             .kbo27-cutline { border-top-color: #191F28; }
             .kbo27-cutline span { color: #4E5968; }
+            .kbo27-cal-tabs { border-bottom-color: rgba(0,0,0,.08); }
+            .kbo27-cal-tab { color: #B0B8C1; }
+            .kbo27-cal-tab.is-active { color: #191F28; border-bottom-color: #191F28; }
+            .kbo27-cal-head { border-bottom-color: rgba(0,0,0,.08); }
+            .kbo27-cal-day { border-bottom-color: rgba(0,0,0,.04); }
+            .kbo27-cal-day.is-game { background: color-mix(in srgb, var(--opp-color) 10%, #FFFFFF); }
+            .kbo27-cal-num { color: #B0B8C1; }
+            .kbo27-cal-day.is-game .kbo27-cal-num { color: #4E5968; }
             .kbo-original-game-card.is-blend {
                 background: linear-gradient(100deg, color-mix(in srgb, var(--away-color, #64748B) 20%, #FFFFFF) 0%, color-mix(in srgb, var(--home-color, #64748B) 20%, #FFFFFF) 100%);
             }
@@ -11825,6 +11856,81 @@
                     '</div>';
                 }).join('');
         }
+        // 월간 달력: 2026 화면과 같은 KIA / 삼성 선택을 쓰고, 2027년 3~10월 안에서만 넘긴다.
+        let enjoyBaseball27Month = new Date(enjoyBaseball27Date.getFullYear(), enjoyBaseball27Date.getMonth(), 1);
+        function enjoyBaseball27ClampMonth() {
+            const first = new Date(2027, 2, 1);
+            const last = new Date(2027, 9, 1);
+            if (enjoyBaseball27Month < first) enjoyBaseball27Month = first;
+            if (enjoyBaseball27Month > last) enjoyBaseball27Month = last;
+        }
+        function renderKbo2027Calendar() {
+            const grid = document.getElementById('kbo27-cal-grid');
+            const tabs = document.getElementById('kbo27-cal-tabs');
+            const label = document.getElementById('kbo27-cal-label');
+            if (!grid) return;
+            enjoyBaseball27ClampMonth();
+            const team = enjoyBaseballMoreTeam;
+            const year = enjoyBaseball27Month.getFullYear();
+            const month = enjoyBaseball27Month.getMonth();
+            if (tabs) tabs.innerHTML = ['KIA', '삼성'].map(function (name) {
+                const active = name === team;
+                return '<button type="button" role="tab" class="kbo27-cal-tab' + (active ? ' is-active' : '') + '" aria-selected="' + active +
+                    '" onclick="window.switchKbo2027Team(\'' + name + '\')">' + enjoyBaseballMoreLogo(name, 'kbo27-cal-tab-logo') + '<span>' + name + '</span></button>';
+            }).join('');
+            if (label) label.textContent = year + '년 ' + (month + 1) + '월';
+            const prev = document.getElementById('kbo27-cal-prev');
+            const next = document.getElementById('kbo27-cal-next');
+            if (prev) prev.disabled = month <= 2;
+            if (next) next.disabled = month >= 9;
+            const games = enjoyBaseball27Games();
+            const today = enjoyBaseballDateKey(new Date());
+            const firstDay = new Date(year, month, 1).getDay();
+            const days = new Date(year, month + 1, 0).getDate();
+            let html = '';
+            for (let blank = 0; blank < firstDay; blank += 1) html += '<span class="kbo27-cal-day is-blank" aria-hidden="true"></span>';
+            for (let day = 1; day <= days; day += 1) {
+                const date = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+                const game = games.find(function (item) { return item.date === date && (item.team1 === team || item.team2 === team); });
+                const todayClass = date === today ? ' is-today' : '';
+                if (!game) {
+                    html += '<span class="kbo27-cal-day' + todayClass + '"><span class="kbo27-cal-num">' + day + '</span></span>';
+                    continue;
+                }
+                const home = game.team2 === team;
+                const opponent = home ? game.team1 : game.team2;
+                const cancellation = enjoyBaseballCancellationInfo(game);
+                let stamp = '';
+                if (cancellation) {
+                    stamp = '<span class="kbo27-cal-stamp is-canceled">취소</span>';
+                } else if (game.gameStatus === '종료') {
+                    const mine = Number(home ? game.homeScore : game.awayScore) || 0;
+                    const theirs = Number(home ? game.awayScore : game.homeScore) || 0;
+                    stamp = mine === theirs ? '<span class="kbo27-cal-stamp is-draw">무</span>'
+                        : (mine > theirs ? '<span class="kbo27-cal-stamp is-win">승</span>' : '<span class="kbo27-cal-stamp is-lose">패</span>');
+                }
+                html += '<button type="button" class="kbo27-cal-day is-game' + todayClass + '" style="--opp-color:' + (enjoyBaseballTeamColors[opponent] || '#64748B') + ';"' +
+                    ' onclick="window.openEnjoyBaseballFromMore(\'' + enjoyBaseballEscape(String(game.id)) + '\',\'' + date + '\')"' +
+                    ' aria-label="' + enjoyBaseballEscape((month + 1) + '월 ' + day + '일 ' + team + ' 대 ' + opponent + (home ? ' 홈' : ' 원정') + ' 경기 정보 보기') + '">' +
+                    '<span class="kbo27-cal-num">' + day + '</span>' +
+                    (home ? '<i class="fa-solid fa-house kbo27-cal-home" aria-hidden="true"></i>' : '') +
+                    enjoyBaseballMoreLogo(opponent, 'kbo27-cal-logo') + stamp +
+                '</button>';
+            }
+            grid.innerHTML = html;
+        }
+        window.switchKbo2027Team = function (team) {
+            if (!['KIA', '삼성'].includes(team) || team === enjoyBaseballMoreTeam) return;
+            window.haptic && window.haptic();
+            enjoyBaseballMoreTeam = team;
+            try { localStorage.setItem(enjoyBaseballMoreTeamStorageKey, team); } catch (error) {}
+            renderKbo2027Calendar();
+        };
+        window.moveKbo2027Month = function (delta) {
+            window.haptic && window.haptic();
+            enjoyBaseball27Month = new Date(enjoyBaseball27Month.getFullYear(), enjoyBaseball27Month.getMonth() + Number(delta || 0), 1);
+            renderKbo2027Calendar();
+        };
         function renderKbo2027Season() {
             const wrap = document.getElementById('baseball-detail-content');
             if (!wrap) return;
@@ -11845,6 +11951,17 @@
                         '<div id="kbo27-games-head" class="kbo27-games-head"></div>' +
                         '<div id="kbo27-games" class="kbo-original-game-list"></div>' +
                     '</section>' +
+                    '<section class="kbo27-section" aria-labelledby="kbo27-calendar-title">' +
+                        '<div class="kbo27-section-head"><strong id="kbo27-calendar-title">월간 일정</strong><small>구단별 · 홈 경기 표시</small></div>' +
+                        '<div id="kbo27-cal-tabs" class="kbo27-cal-tabs" role="tablist" aria-label="구단 선택"></div>' +
+                        '<div class="kbo27-week-nav">' +
+                            '<button type="button" id="kbo27-cal-prev" onclick="window.moveKbo2027Month(-1)" aria-label="이전 달"><i class="fa-solid fa-chevron-left"></i></button>' +
+                            '<strong id="kbo27-cal-label"></strong>' +
+                            '<button type="button" id="kbo27-cal-next" onclick="window.moveKbo2027Month(1)" aria-label="다음 달"><i class="fa-solid fa-chevron-right"></i></button>' +
+                        '</div>' +
+                        '<div class="kbo27-cal-head" aria-hidden="true"><span class="is-sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="is-sat">토</span></div>' +
+                        '<div id="kbo27-cal-grid" class="kbo27-cal-grid"></div>' +
+                    '</section>' +
                     '<section class="kbo27-section" aria-labelledby="kbo27-standings-title">' +
                         '<div class="kbo27-section-head"><strong id="kbo27-standings-title">정규시즌 순위</strong><small>2027시즌 · 경기 종료 기준</small></div>' +
                         '<div id="kbo27-standings" class="kbo27-standings"></div>' +
@@ -11854,6 +11971,7 @@
                 if (enjoyBaseballSeason !== '2027' || !document.getElementById('kbo27-week')) return;
                 renderKbo2027Week();
                 renderKbo2027Games();
+                renderKbo2027Calendar();
                 renderKbo2027Standings();
             };
             draw();
