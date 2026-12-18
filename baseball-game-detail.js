@@ -434,6 +434,23 @@
                 finishedGames.push({ date, time: game.gameTime || game.time || '00:00', away, home, awayScore, homeScore });
             });
             finishedGames.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+            // 2027 경기: 순위·상대전적은 2026 시즌 기록으로 따로 보여주고, 시즌 전적·최근경기는 2027 경기만 센다.
+            const is2027 = String(m.date || '') >= '2027-01-01';
+            const games2027 = is2027 ? finishedGames.filter(game => game.date >= '2027-01-01') : [];
+            if (is2027) finishedGames.splice(0, finishedGames.length, ...finishedGames.filter(game => game.date < '2027-01-01'));
+            const season2027 = {};
+            KBO_TEAMS.forEach(team => season2027[team] = { w: 0, d: 0, l: 0, recent: [] });
+            games2027.forEach(({ away, home, awayScore, homeScore }) => {
+                if (awayScore === homeScore) {
+                    season2027[away].d++; season2027[home].d++;
+                    season2027[away].recent.push('D'); season2027[home].recent.push('D');
+                    return;
+                }
+                const winner = awayScore > homeScore ? away : home;
+                const loser = winner === away ? home : away;
+                season2027[winner].w++; season2027[loser].l++;
+                season2027[winner].recent.push('W'); season2027[loser].recent.push('L');
+            });
 
             finishedGames.forEach(game => {
                 const { away, home, awayScore, homeScore } = game;
@@ -488,13 +505,43 @@
             const recordText = record => `${record.w}승 ${record.d}무 ${record.l}패`;
             const resultLabel = result => result === 'W' ? '승' : result === 'L' ? '패' : '무';
             const recentHtml = (team, side) => {
-                let results = season[team].recent.slice(-5);
+                let results = (is2027 ? season2027 : season)[team].recent.slice(-5);
                 if (side === 'home') results = results.reverse();
                 return results.map((result, index) => {
                     const isLatest = side === 'away' ? index === results.length - 1 : index === 0;
                     return `<span class="matchup-result result-${result}${isLatest ? ' latest' : ''}">${resultLabel(result)}</span>`;
                 }).join('') || '<span class="matchup-recent-empty">경기 없음</span>';
             };
+
+            if (is2027) {
+                const rankText = team => `<b>${rankOf(team)}위</b> · ${recordText(rankingSeason[team])}`;
+                return `<section class="matchup-record" aria-label="2027 시즌 양 팀 비교">
+                <div class="matchup-record-teams">
+                    <div class="matchup-record-team matchup-record-away"><strong>${m.team1}</strong><span>2027 · ${recordText(season2027[m.team1])}</span></div>
+                    <span class="matchup-record-vs">VS</span>
+                    <div class="matchup-record-team matchup-record-home"><strong>${m.team2}</strong><span>2027 · ${recordText(season2027[m.team2])}</span></div>
+                </div>
+                <div class="matchup-record-divider"></div>
+                <div class="matchup-record-recent">
+                    <div class="matchup-recent-results matchup-recent-away">${recentHtml(m.team1, 'away')}</div>
+                    <strong>최근경기</strong>
+                    <div class="matchup-recent-results matchup-recent-home">${recentHtml(m.team2, 'home')}</div>
+                </div>
+                <div class="matchup-last-season">
+                    <p class="matchup-last-season-title">2026 시즌 기록</p>
+                    <div class="matchup-record-head-to-head is-last-season">
+                        <strong>${rankText(m.team1)}</strong>
+                        <span>순위</span>
+                        <strong>${rankText(m.team2)}</strong>
+                    </div>
+                    <div class="matchup-record-head-to-head is-last-season">
+                        <strong>${recordText(h2h[m.team1])}</strong>
+                        <span>상대전적</span>
+                        <strong>${recordText(h2h[m.team2])}</strong>
+                    </div>
+                </div>
+            </section>`;
+            }
 
             return `<section class="matchup-record" aria-label="${postseason ? '2026 시즌 양 팀 비교' : '2026 정규시즌 양 팀 비교'}">
                 <div class="matchup-record-teams">
