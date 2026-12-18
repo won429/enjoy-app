@@ -1050,6 +1050,7 @@
 
         function gameInfoTabsHtml() {
             const tabs = [
+                ...(document.body.classList.contains('season-2027') ? [{ id: 'summary', label: '요약' }] : []),
                 { id: 'lineup', label: '라인업' },
                 { id: 'broadcast', label: '중계' },
                 { id: 'record', label: '기록' }
@@ -1276,10 +1277,13 @@
             } else {
                 pitchers = `<div class="sb27-side">${v.aPitcherArea}</div><div class="sb27-center">${v.centerArea}</div><div class="sb27-side is-right">${v.hPitcherArea}</div>`;
             }
-            return `<div class="scoreboard-surface sb27 w-[calc(100%+3rem)] -mx-6 rounded-none border-x-0 relative overflow-hidden mb-5 flex flex-col" style="--score-away:${v.h1}; --score-home:${v.h2}; --score-away-soft:${v.h1}24; --score-home-soft:${v.h2}24;">
-                    ${teamLogos[m.team1] ? `<img src="${teamLogos[m.team1]}" alt="" class="sb27-watermark is-away">` : ''}
-                    ${teamLogos[m.team2] ? `<img src="${teamLogos[m.team2]}" alt="" class="sb27-watermark is-home">` : ''}
+            const day = new Date(String(m.date) + 'T00:00:00');
+            const info = Number.isNaN(day.getTime()) ? '' : `정규시즌 · ${day.getMonth() + 1}월 ${day.getDate()}일 (${'일월화수목금토'[day.getDay()]})${m.stadium ? ' · ' + m.stadium : ''}`;
+            return `<div class="scoreboard-surface sb27 w-[calc(100%+3rem)] -mx-6 rounded-none border-x-0 relative overflow-hidden flex flex-col" style="--score-away:${v.h1}; --score-home:${v.h2}; --score-away-soft:${v.h1}24; --score-home-soft:${v.h2}24;">
+                    <div class="sb27-info">${info}</div>
                     <div class="sb27-row">
+                        ${teamLogos[m.team1] ? `<img src="${teamLogos[m.team1]}" alt="" class="sb27-watermark is-away">` : ''}
+                        ${teamLogos[m.team2] ? `<img src="${teamLogos[m.team2]}" alt="" class="sb27-watermark is-home">` : ''}
                         <div class="sb27-team">${logo(m.team1)}<div class="sb27-team-copy"><strong>${m.team1}</strong><small>${recordText(m.team1)}</small></div></div>
                         <div class="sb27-score">
                             <span class="sb27-num${aLose ? ' is-lose' : ''}">${v.aScore}</span>
@@ -1289,8 +1293,36 @@
                         <div class="sb27-team is-home"><div class="sb27-team-copy"><strong>${m.team2}</strong><small>${recordText(m.team2)}</small></div>${logo(m.team2)}</div>
                     </div>
                     <div class="sb27-pitchers">${pitchers}</div>
-                    ${v.inningTableHtml}
                 </div>`;
+        }
+        // 2027 요약 탭: 이닝별 점수와 득점 장면
+        function summary2027Html(m, l) {
+            const aInnings = l.awayInning || [], hInnings = l.homeInning || [];
+            const live = l.gameStatus === '경기중';
+            const currentInning = Number(String(l.inning || '').replace(/[^0-9]/g, '')) || 0;
+            const innings = Math.max(9, aInnings.length, hInnings.length, live ? currentInning : 0);
+            const started = l.gameStatus === '경기중' || l.gameStatus === '종료';
+            const done = l.gameStatus === '종료';
+            const aR = Number(l.awayScore ?? m.score1), hR = Number(l.homeScore ?? m.score2);
+            const cell = value => `<span>${value === undefined || value === null || value === '' ? '-' : _recordSafeText(value)}</span>`;
+            const row = (team, list, r, h, e, b, win) => `<div class="g27-inn-row"><span class="g27-inn-team">${_recordSafeText(team)}</span>${Array.from({ length: innings }, (_, i) => cell(list[i])).join('')}<b class="${win ? 'is-win' : ''}">${started ? r : '-'}</b>${cell(started ? h : '-')}${cell(started ? e : '-')}${cell(started ? b : '-')}</div>`;
+            const head = `<div class="g27-inn-row is-head"><span class="g27-inn-team">팀</span>${Array.from({ length: innings }, (_, i) => `<span>${i + 1}</span>`).join('')}<b>R</b><span>H</span><span>E</span><span>B</span></div>`;
+            const table = `<section class="g27-section"><h3>이닝별 점수</h3><div class="g27-innings" style="--innings:${innings}">${head}${row(m.team1, aInnings, aR, l.awayHit, l.awayError, l.awayBase, done && aR > hR)}${row(m.team2, hInnings, hR, l.homeHit, l.homeError, l.homeBase, done && hR > aR)}</div></section>`;
+            const plays = _recordBatters(l).map(batter => {
+                const hr = Number(_recordValue(batter, ['homeRuns', 'hr', '홈런']) || 0);
+                const rbi = Number(_recordValue(batter, ['rbi', '타점']) || 0);
+                if (!hr && !rbi) return null;
+                const inning = Number(_recordValue(batter, ['inning', 'inningNumber', '회']) || 0);
+                const team = _recordValue(batter, ['team', 'teamName', 'club']) || (batter.side === 'away' ? m.team1 : batter.side === 'home' ? m.team2 : '');
+                const half = batter.side === 'away' || team === m.team1 ? '초' : '말';
+                const name = _recordValue(batter, ['name', 'playerName', 'batterName', '선수명']) || '타자';
+                const summaryRaw = _recordValue(batter, ['summary', 'playSummary', 'description', '상황설명']) || '';
+                const summary = (Array.isArray(summaryRaw) ? summaryRaw[0] : String(summaryRaw).split('\n')[0]) || (hr ? '홈런' : `${rbi}타점`);
+                return { inning, half, team, tag: hr ? '홈런' : '적시타', text: `${name} ${summary}` };
+            }).filter(Boolean).sort((a, b) => b.inning - a.inning || (a.half === '말' ? -1 : 1)).slice(0, 5);
+            const playRows = plays.map(play => `<div class="g27-play"><span class="g27-play-inning">${play.inning ? play.inning + '회' + play.half : ''}</span><div class="g27-play-copy"><b>${play.tag}</b><span>${_recordSafeText(play.text)}</span></div>${teamLogos[play.team] ? `<img src="${teamLogos[play.team]}" alt="">` : ''}</div>`).join('');
+            const empty = `<p class="g27-empty">${started ? '아직 득점 장면이 없어요.' : '경기가 시작되면 득점 장면이 나와요.'}</p>`;
+            return table + `<section class="g27-section"><h3>주요 장면</h3>${playRows || empty}</section>`;
         }
 
         function renderPopupContent(id) {
@@ -1695,8 +1727,19 @@
 
             // [추가] 스코어보드 밑 승리 확률 막대 (클래식 테마는 레트로 디자인 유지 위해 제외)
             let wpb = isClassic ? '' : winProbBarHtml(m, l);
-            const matchupRecord = matchupRecordHtml(m);
+            let matchupRecord = matchupRecordHtml(m);
             const infoTabs = gameInfoTabsHtml();
+            // 2027 경기: 점수판 바로 아래 탭, 요약 탭에 이닝별 점수·주요 장면·승리 확률·상대전적을 모은다.
+            if (String(m.date || '') >= '2027-01-01' && !isAllstarGame) {
+                if (currentGameInfoTab === 'summary') {
+                    c.innerHTML = sbh + infoTabs + summary2027Html(m, l) + `<section class="g27-section g27-extra">${wpb}${matchupRecord}</section>`;
+                    queueScoreboardNameFit();
+                    return;
+                }
+                wpb = ''; matchupRecord = '';
+            } else if (currentGameInfoTab === 'summary') {
+                currentGameInfoTab = 'lineup';
+            }
 
             if (currentGameInfoTab === 'broadcast') {
                 c.innerHTML = sbh + wpb + matchupRecord + infoTabs + gameBroadcastHtml(m, l);
@@ -1903,7 +1946,10 @@
     document.documentElement.classList.toggle('light-mode', window.matchMedia('(prefers-color-scheme: light)').matches);
     document.body.dataset.theme = selectedTeam;
     // 2027 시즌 경기는 점수판 가운데를 비우지 않고 두 팀 색이 이어지게 한다.
-    if ((params.get('matchDate') || '') >= '2027-01-01') document.body.classList.add('season-2027');
+    if ((params.get('matchDate') || '') >= '2027-01-01') {
+        document.body.classList.add('season-2027');
+        currentGameInfoTab = 'summary';
+    }
     loadHistory();
     refreshRankingFromHistory();
     refreshRequestedGame(true);

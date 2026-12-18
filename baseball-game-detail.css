@@ -868,7 +868,7 @@ html.light-mode body.season-2027 .scoreboard-surface {
 
 /* 2027 경기 점수판: 로고·팀·성적·점수를 한 줄에 모으고, 투수 줄을 바로 아래에 붙인다 */
 .sb27 { border: 0; box-shadow: none; }
-.sb27-watermark { position: absolute; top: 2.75rem; width: 6.875rem; height: 6.875rem; object-fit: contain; opacity: .08; pointer-events: none; transform: translateY(-50%); }
+.sb27-watermark { position: absolute; top: 50%; z-index: -1; width: 6.875rem; height: 6.875rem; object-fit: contain; opacity: .08; pointer-events: none; transform: translateY(-50%); }
 .sb27-watermark.is-away { left: -1.25rem; }
 .sb27-watermark.is-home { right: -1.25rem; }
 .sb27-row { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .5rem; padding: .5rem 1.25rem; }
@@ -901,3 +901,45 @@ html.light-mode .sb27-team-copy small { color: #6B7684; }
 html.light-mode .sb27-num.is-lose { opacity: 1; color: #8B95A1; }
 html.light-mode .sb27-pitchers { border-top-color: rgba(0,0,0,.06); }
 html.light-mode .sb27-pitcher, html.light-mode .sb27-side { color: #333D4B; }
+
+/* 2027 경기 상세: 점수판이 화면 맨 위부터 시작하고(뒤로가기 버튼 줄에 경기 정보), 바로 아래 밑줄 탭 */
+body.season-2027 #lineup-content.pt-main { padding-top: 0 !important; }
+.sb27-info { display: flex; align-items: center; justify-content: center; height: 2.75rem; margin-top: max(1rem, env(safe-area-inset-top)); padding: 0 3.75rem; color: rgba(255,255,255,.75); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+html.light-mode .sb27-info { color: #4E5968; }
+body.season-2027 .game-info-tabs { width: calc(100% + 3rem); margin: 0 -1.5rem 0; gap: 0; justify-content: stretch; border-bottom: .0625rem solid rgba(255,255,255,.08); }
+body.season-2027 .game-info-tab { flex: 1 1 0; height: 3rem; border-radius: 0; background: transparent !important; color: #8B95A1 !important; font-size: .9375rem; font-weight: 800; box-shadow: none; position: relative; }
+body.season-2027 .game-info-tab.active { color: #fff !important; font-weight: 900; }
+body.season-2027 .game-info-tab.active::after { content: ''; position: absolute; left: 50%; bottom: -.0625rem; width: 2.75rem; height: .1875rem; border-radius: .125rem; background: currentColor; transform: translateX(-50%); }
+html.light-mode body.season-2027 .game-info-tabs { border-bottom-color: rgba(0,0,0,.06); }
+html.light-mode body.season-2027 .game-info-tab { color: #B0B8C1 !important; }
+html.light-mode body.season-2027 .game-info-tab.active { color: #191F28 !important; }
+body.season-2027 .game-info-tabs + * { margin-top: 1.25rem; }
+.g27-section { padding: 1.25rem 0; border-bottom: .5rem solid rgba(255,255,255,.04); margin: 0 -1.5rem; padding-inline: 1.5rem; }
+html.light-mode .g27-section { border-bottom-color: #F2F4F6; }
+body.season-2027 .game-info-tabs + .g27-section { margin-top: 0; }
+.g27-section > h3 { margin: 0 0 .875rem; color: #fff; font-size: 1rem; font-weight: 900; }
+html.light-mode .g27-section > h3 { color: #191F28; }
+.g27-innings { overflow-x: auto; scrollbar-width: none; }
+.g27-inn-row { display: grid; grid-template-columns: 2.5rem repeat(var(--innings), minmax(1.25rem, 1fr)) .75rem repeat(4, 1.375rem); align-items: center; min-height: 2rem; color: #D1D6DB; font-size: .8125rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; border-top: .0625rem solid rgba(255,255,255,.06); }
+.g27-inn-row > b { grid-column: span 2; padding-left: .75rem; color: #fff; font-weight: 900; text-align: center; }
+.g27-inn-row > b.is-win { color: #F04452; }
+.g27-inn-row.is-head { min-height: 1.75rem; border-top: 0; color: #8B95A1; font-size: .6875rem; }
+.g27-inn-row.is-head > b { color: #8B95A1; }
+.g27-inn-team { color: #fff; font-weight: 900; text-align: left; }
+.g27-inn-row.is-head .g27-inn-team { color: #8B95A1; font-weight: 700; }
+html.light-mode .g27-inn-row { color: #4E5968; border-top-color: rgba(0,0,0,.05); }
+html.light-mode .g27-inn-row > b, html.light-mode .g27-inn-team { color: #191F28; }
+html.light-mode .g27-inn-row > b.is-win { color: #F04452; }
+html.light-mode .g27-inn-row.is-head, html.light-mode .g27-inn-row.is-head > b, html.light-mode .g27-inn-row.is-head .g27-inn-team { color: #8B95A1; }
+.g27-play { display: flex; align-items: center; gap: .875rem; padding: .75rem 0; border-top: .0625rem solid rgba(255,255,255,.06); }
+.g27-play:first-of-type { border-top: 0; padding-top: 0; }
+.g27-play-inning { flex: none; width: 2.5rem; color: #8B95A1; font-size: .75rem; font-weight: 700; }
+.g27-play-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .125rem; }
+.g27-play-copy b { color: #F04452; font-size: .6875rem; font-weight: 900; }
+.g27-play-copy span { color: #fff; font-size: .9375rem; font-weight: 700; }
+.g27-play img { flex: none; width: 1.75rem; height: 1.75rem; object-fit: contain; }
+html.light-mode .g27-play { border-top-color: rgba(0,0,0,.05); }
+html.light-mode .g27-play-copy span { color: #191F28; }
+.g27-empty { margin: 0; color: #8B95A1; font-size: .8125rem; font-weight: 600; }
+.g27-extra { border-bottom: 0; }
+.sb27 .drop-shadow-md { --tw-drop-shadow: none; filter: none !important; }
