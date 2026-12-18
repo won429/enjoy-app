@@ -26,7 +26,7 @@
     <link rel="apple-touch-icon" href="icon.png">
     <link rel="icon" href="icon.png">
 
-    <link rel="stylesheet" href="app-loading.css?v=20261218-home-match2">
+    <link rel="stylesheet" href="app-loading.css?v=20261218-home-vlog2">
     <link rel="stylesheet" href="championship-celebration.css?v=20261108-1">
     <script defer src="championship-celebration.js?v=20261116-1"></script>
     <link rel="stylesheet" href="meeting-benefits.css?v=20261029-approval2">
@@ -7894,6 +7894,8 @@
     <div id="ios-status-bar-background" aria-hidden="true"></div>
 
     <!-- 첫 진입은 홈 스켈레톤을 사용한다. 로딩 아일랜드 재사용 안내: LOADING.md -->
+    <!-- 지난번에 회원으로 들어왔던 기기는 첫 화면이 브이로그라서 로딩 화면도 브이로그 모양으로 보여준다. -->
+    <script>try { if (localStorage.getItem('enjoy_home_skeleton_v1') === 'vlog') document.documentElement.classList.add('enjoy-sk-vlog'); } catch (error) {}</script>
     <div id="app-loader" class="app-loading-skeleton" data-state="loading" role="status" aria-live="polite" aria-atomic="true" aria-busy="true">
         <div class="app-sk-layout" aria-hidden="true">
             <div class="app-sk-screen">
@@ -7901,7 +7903,18 @@
                     <span class="app-sk-block app-sk-brand"></span>
                     <div class="app-sk-actions"><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
                 </div>
-                <div class="app-sk-tabs"><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
+                <div class="app-sk-tabs"><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
+                <div class="app-sk-vlog">
+                    <span class="app-sk-block app-sk-vlog-banner"></span>
+                    <span class="app-sk-block app-sk-vlog-title"></span>
+                    <span class="app-sk-block app-sk-vlog-meta"></span>
+                    <div class="app-sk-vlog-actions"><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
+                    <span class="app-sk-block app-sk-vlog-dots"></span>
+                    <span class="app-sk-block app-sk-vlog-playlist"></span>
+                    <span class="app-sk-block app-sk-vlog-ad"></span>
+                    <span class="app-sk-block app-sk-vlog-rail-title"></span>
+                    <div class="app-sk-vlog-cards"><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
+                </div>
                 <div class="app-sk-member">
                     <div class="app-sk-members"><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
                     <div class="app-sk-game-buttons"><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
@@ -7917,7 +7930,7 @@
                     </div>
                 </div>
             </div>
-            <div class="app-sk-nav"><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
+            <div class="app-sk-nav"><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span><span class="app-sk-block"></span></div>
         </div>
         <span class="app-sk-label">첫 화면 데이터를 서버에서 불러오는 중</span>
         <div class="app-loading-error" role="alert" hidden>
@@ -12183,6 +12196,11 @@
         window.enjoyRefreshVlogAccess = function () {
             const member = window.enjoyCanSeeVlog();
             document.documentElement.classList.toggle('enjoy-vlog-member', member);
+            // 다음 접속 때 로딩 화면을 브이로그 모양으로 보여줄지 기억한다. 인증 확인 전의 비회원 상태로는 지우지 않는다.
+            try {
+                if (member) localStorage.setItem('enjoy_home_skeleton_v1', 'vlog');
+                else if (window.enjoyAuthResolved === true) localStorage.removeItem('enjoy_home_skeleton_v1');
+            } catch (error) {}
             if (!member) {
                 vlogDefaultApplied = false;
                 if (window.homeActiveTab === 'vlog') window.selectHomeTab('home');
