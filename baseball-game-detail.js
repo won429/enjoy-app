@@ -1228,6 +1228,71 @@
     if (document.fonts) document.fonts.ready.then(queueScoreboardNameFit);
     window.addEventListener('resize', queueScoreboardNameFit);
 
+        // 2027 경기 점수판 머리: 경기 날짜까지 끝난 2027 경기로 팀 성적과 순위를 센다.
+        function standings2027(untilDate) {
+            const table = {};
+            KBO_TEAMS.forEach(team => table[team] = { w: 0, d: 0, l: 0 });
+            scheduleData.forEach(scheduledGame => {
+                if (!scheduledGame) return;
+                const game = Object.assign({}, scheduledGame, liveDataStore[String(scheduledGame.id)] || {});
+                const date = game.date || '';
+                if (date < '2027-01-01' || (untilDate && date > untilDate)) return;
+                if ((game.gameStatus || game.status) !== '종료') return;
+                const away = game.awayTeam || game.team1, home = game.homeTeam || game.team2;
+                if (!table[away] || !table[home]) return;
+                const as = Number(game.awayScore ?? game.score1), hs = Number(game.homeScore ?? game.score2);
+                if (!Number.isFinite(as) || !Number.isFinite(hs)) return;
+                if (as === hs) { table[away].d++; table[home].d++; return; }
+                table[as > hs ? away : home].w++; table[as > hs ? home : away].l++;
+            });
+            const pct = team => { const r = table[team]; return r.w + r.l ? r.w / (r.w + r.l) : 0; };
+            KBO_TEAMS.forEach(team => {
+                const r = table[team];
+                r.rank = r.w + r.d + r.l ? 1 + KBO_TEAMS.filter(other => pct(other) > pct(team)).length : 0;
+            });
+            return table;
+        }
+        function scoreboard2027Html(m, l, v) {
+            const table = standings2027(m.date);
+            const recordText = team => {
+                const r = table[team] || { w: 0, d: 0, l: 0, rank: 0 };
+                return `${r.w}승 ${r.d ? r.d + '무 ' : ''}${r.l}패${r.rank ? ' · ' + r.rank + '위' : ''}`;
+            };
+            const logo = team => teamLogos[team] ? `<img src="${teamLogos[team]}" alt="" class="sb27-logo">` : '';
+            const done = l.gameStatus === '종료' && !v.iC;
+            const aNum = parseInt(v.aScore), hNum = parseInt(v.hScore);
+            const aLose = done && aNum < hNum, hLose = done && hNum < aNum;
+            let status;
+            if (v.iC) status = `<span class="sb27-status">${v.cancelText}</span>`;
+            else if (done) status = `<span class="sb27-status">종료</span>`;
+            else if (l.gameStatus === '경기전') status = `<span class="sb27-status is-time">${m.time || ''}</span>`;
+            else status = `<div class="sb27-live">${v.inningArea}</div>`;
+            let pitchers;
+            if (done && aNum !== hNum) {
+                const save = l.savePitcher ? `<span class="sb27-pitcher is-center"><b class="is-save">세</b>${l.savePitcher}</span>` : '<span></span>';
+                pitchers = `<span class="sb27-pitcher"><b class="is-win">승</b>${l.winPitcher || '-'}</span>${save}<span class="sb27-pitcher is-right"><b class="is-lose">패</b>${l.losePitcher || '-'}</span>`;
+            } else if (done) {
+                pitchers = `<span></span><span class="sb27-pitcher is-center">무승부</span><span></span>`;
+            } else {
+                pitchers = `<div class="sb27-side">${v.aPitcherArea}</div><div class="sb27-center">${v.centerArea}</div><div class="sb27-side is-right">${v.hPitcherArea}</div>`;
+            }
+            return `<div class="scoreboard-surface sb27 w-[calc(100%+3rem)] -mx-6 rounded-none border-x-0 relative overflow-hidden mb-5 flex flex-col" style="--score-away:${v.h1}; --score-home:${v.h2}; --score-away-soft:${v.h1}24; --score-home-soft:${v.h2}24;">
+                    ${teamLogos[m.team1] ? `<img src="${teamLogos[m.team1]}" alt="" class="sb27-watermark is-away">` : ''}
+                    ${teamLogos[m.team2] ? `<img src="${teamLogos[m.team2]}" alt="" class="sb27-watermark is-home">` : ''}
+                    <div class="sb27-row">
+                        <div class="sb27-team">${logo(m.team1)}<div class="sb27-team-copy"><strong>${m.team1}</strong><small>${recordText(m.team1)}</small></div></div>
+                        <div class="sb27-score">
+                            <span class="sb27-num${aLose ? ' is-lose' : ''}">${v.aScore}</span>
+                            ${status}
+                            <span class="sb27-num${hLose ? ' is-lose' : ''}">${v.hScore}</span>
+                        </div>
+                        <div class="sb27-team is-home"><div class="sb27-team-copy"><strong>${m.team2}</strong><small>${recordText(m.team2)}</small></div>${logo(m.team2)}</div>
+                    </div>
+                    <div class="sb27-pitchers">${pitchers}</div>
+                    ${v.inningTableHtml}
+                </div>`;
+        }
+
         function renderPopupContent(id) {
             const c = document.getElementById('lineup-content'), m = scheduleData.find(x => x.id === parseInt(id) || x.id === id); if (!m) return;
             const l = liveDataStore[id] || {}; if (!l.gameStatus) l.gameStatus = '경기전';
@@ -1568,6 +1633,31 @@
                 const sideGapClass = isAllstarGame ? 'gap-1' : 'gap-3';
                 const allstarNameStyle = isAllstarGame ? 'font-size:clamp(0.8125rem,4.2vw,1.375rem);white-space:nowrap;line-height:1;' : '';
 
+                const inningTableHtml = `
+                    <div class="w-full bg-[#111113]/90 flex flex-col pt-1.5 pb-2 px-3 relative z-10 border-t border-[rgba(255,255,255,0.15)] backdrop-blur-md">
+                        <div class="flex w-full text-[0.625rem] font-bold items-center">
+                            <div class="flex flex-col w-[2.25rem] shrink-0 text-left pl-1 gap-y-1.5 pt-0">
+                                <div class="text-gray-400">팀명</div>
+                                <div class="text-white truncate mt-0.5">${m.team1}</div>
+                                <div class="text-white truncate mt-0.5">${m.team2}</div>
+                            </div>
+                            
+                            <div class="${tableWrapperClass}">
+                                <div class="${tableInnerClass}">
+                                    <div class="${rowClass} text-gray-400">${inningHeaderHtml}</div>
+                                    <div class="${rowClass} text-gray-300 mt-0.5">${aInningsHtml}</div>
+                                    <div class="${rowClass} text-gray-300 mt-0.5">${hInningsHtml}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="scoreboard-rheb-panel flex flex-col shrink-0 gap-y-1.5 px-1 text-center" style="border-left: 0.0625rem solid rgba(255,255,255,0.1);">
+                                <div class="flex gap-1 text-[#60A5FA] justify-center"><div class="font-black w-[0.75rem]">R</div><div class="w-[0.75rem]">H</div><div class="w-[0.75rem]">E</div><div class="w-[0.75rem]">B</div></div>
+                                <div class="flex gap-1 mt-0.5 justify-center"><div class="text-white font-black w-[0.75rem]">${aScoreBanner}</div><div class="text-gray-400 w-[0.75rem]">${aHit}</div><div class="text-gray-400 w-[0.75rem]">${aErr}</div><div class="text-gray-400 w-[0.75rem]">${aBase}</div></div>
+                                <div class="flex gap-1 mt-0.5 justify-center"><div class="text-white font-black w-[0.75rem]">${hScoreBanner}</div><div class="text-gray-400 w-[0.75rem]">${hHit}</div><div class="text-gray-400 w-[0.75rem]">${hErr}</div><div class="text-gray-400 w-[0.75rem]">${hBase}</div></div>
+                            </div>
+                        </div>
+                    </div>`;
+
                 sbh = `<div class="sb-dark scoreboard-surface w-[calc(100%+3rem)] -mx-6 rounded-none border-x-0 relative overflow-hidden mb-5 shadow-xl flex flex-col border-y border-white/15" style="background: linear-gradient(to right, ${h1}E6 0%, #18181b 45%, #18181b 55%, ${h2}E6 100%); --score-away-soft:${h1}24; --score-home-soft:${h2}24; --score-away:${h1}; --score-home:${h2};">
                     ${teamLogos[m.team1] ? `<img src="${teamLogos[m.team1]}" class="scoreboard-team-watermark absolute -left-6 top-[35%] -translate-y-1/2 w-32 h-32 opacity-15 grayscale mix-blend-overlay pointer-events-none scale-110">` : ''}
                     ${teamLogos[m.team2] ? `<img src="${teamLogos[m.team2]}" class="scoreboard-team-watermark absolute -right-6 top-[35%] -translate-y-1/2 w-32 h-32 opacity-15 grayscale mix-blend-overlay pointer-events-none scale-110">` : ''}
@@ -1592,30 +1682,11 @@
                         <div class="flex items-center justify-end gap-2.5 w-[36%] pr-5">${hPitcherArea}</div>
                     </div>
                     
-                    <div class="w-full bg-[#111113]/90 flex flex-col pt-1.5 pb-2 px-3 relative z-10 border-t border-[rgba(255,255,255,0.15)] backdrop-blur-md">
-                        <div class="flex w-full text-[0.625rem] font-bold items-center">
-                            <div class="flex flex-col w-[2.25rem] shrink-0 text-left pl-1 gap-y-1.5 pt-0">
-                                <div class="text-gray-400">팀명</div>
-                                <div class="text-white truncate mt-0.5">${m.team1}</div>
-                                <div class="text-white truncate mt-0.5">${m.team2}</div>
-                            </div>
-                            
-                            <div class="${tableWrapperClass}">
-                                <div class="${tableInnerClass}">
-                                    <div class="${rowClass} text-gray-400">${inningHeaderHtml}</div>
-                                    <div class="${rowClass} text-gray-300 mt-0.5">${aInningsHtml}</div>
-                                    <div class="${rowClass} text-gray-300 mt-0.5">${hInningsHtml}</div>
-                                </div>
-                            </div>
-                            
-                            <div class="scoreboard-rheb-panel flex flex-col shrink-0 gap-y-1.5 px-1 text-center" style="border-left: 0.0625rem solid rgba(255,255,255,0.1);">
-                                <div class="flex gap-1 text-[#60A5FA] justify-center"><div class="font-black w-[0.75rem]">R</div><div class="w-[0.75rem]">H</div><div class="w-[0.75rem]">E</div><div class="w-[0.75rem]">B</div></div>
-                                <div class="flex gap-1 mt-0.5 justify-center"><div class="text-white font-black w-[0.75rem]">${aScoreBanner}</div><div class="text-gray-400 w-[0.75rem]">${aHit}</div><div class="text-gray-400 w-[0.75rem]">${aErr}</div><div class="text-gray-400 w-[0.75rem]">${aBase}</div></div>
-                                <div class="flex gap-1 mt-0.5 justify-center"><div class="text-white font-black w-[0.75rem]">${hScoreBanner}</div><div class="text-gray-400 w-[0.75rem]">${hHit}</div><div class="text-gray-400 w-[0.75rem]">${hErr}</div><div class="text-gray-400 w-[0.75rem]">${hBase}</div></div>
-                            </div>
-                        </div>
-                    </div>
+                    ${inningTableHtml}
                 </div>`;
+                if (String(m.date || '') >= '2027-01-01' && !isAllstarGame) {
+                    sbh = scoreboard2027Html(m, l, { iC, cancelText, aScore: aScoreBanner, hScore: hScoreBanner, inningArea, centerArea, aPitcherArea, hPitcherArea, h1, h2, inningTableHtml });
+                }
                 if (iC) sbh = sbh.replace(/<\/div>\s*$/, bigStamp(cancelText, STAMP_HEX.CANCEL) + '</div>');
             }
 
