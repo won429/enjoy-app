@@ -11680,9 +11680,12 @@
         // 2027 시즌 화면. 2026 시즌 화면(renderKboScoreboard 아래쪽)은 그대로 두고, 버튼으로 오간다.
         let enjoyBaseballSeason = '2027';
         const enjoyBaseball27Months = ['2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09', '2027-10'];
+        // 개막(2027-03-20) 전에는 개막일부터 보여주고, 개막 뒤에는 오늘 날짜를 연다.
         let enjoyBaseball27Date = (function () {
             const now = new Date();
-            return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const opening = new Date(2027, 2, 20);
+            return today < opening ? opening : today;
         })();
         let enjoyBaseball27Loading = null;
         window.switchKboSeason = function (season) {
