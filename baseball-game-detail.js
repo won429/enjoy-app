@@ -326,6 +326,8 @@
             scheduleData.map(game => Object.assign({}, game, liveDataStore[game.id] || {})).sort((a, b) =>
                 String(a.date || '').localeCompare(String(b.date || '')) || String(a.time || '').localeCompare(String(b.time || ''))
             ).forEach(game => {
+                // 2027 시즌 경기는 2026 포스트시즌 계산에 넣지 않는다.
+                if (String(game.date || '') >= '2027-01-01') return;
                 const afterBaseline = String(game.date || '') > KBO_RANKING_BASELINE.date;
                 const requestedPost = String(game.id) === params.get('matchId') && Boolean(params.get('postseasonRound'));
                 if (postseasonRound(game) || requestedPost || (afterBaseline && played[game.team1] >= 144 && played[game.team2] >= 144)) {
